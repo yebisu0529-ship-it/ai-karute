@@ -1,0 +1,17 @@
+{
+  "name": "ai-karute",
+  "owner": {
+    "name": "Studio Yebisu"
+  },
+  "plugins": [
+    {
+      "name": "ai-karute",
+      "description": "本人のAIへの依頼から、対AI MBTI、1年の振り返り、次の30日の行動を日本語のカルテと10秒動画にまとめます。",
+      "source": "./skills/ai-karute",
+      "strict": false,
+      "skills": [
+        "./"
+      ]
+    }
+  ]
+}

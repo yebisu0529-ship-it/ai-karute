@@ -1,0 +1,806 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>AIカルテ</title>
+<style>
+:root {
+  color-scheme:light;
+  --paper:#F7F6F2; --card:#FFFFFF; --rule:#E2DFD7; --ink:#111827; --sub:#4B5563;
+  --seal:#D9381E; --blue:#0F52BA; --jade:#0D9488; --amber:#B45309; --teal:#0F766E;
+  --serif:"Yu Mincho","Hiragino Mincho ProN","Noto Serif CJK JP",serif;
+  --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+}
+:root.night {
+  color-scheme:dark;
+  --paper:#0C1117; --card:#161B22; --rule:#2B3441; --ink:#F3F4F6; --sub:#9CA3AF;
+  --seal:#FF8067; --blue:#82B8FF; --jade:#40C6B4; --amber:#FFC378; --teal:#60DBCA;
+}
+* {box-sizing:border-box;min-width:0}
+body {margin:0;background:var(--paper);color:var(--ink);font:15px/1.7 -apple-system,BlinkMacSystemFont,"Yu Gothic Medium","Hiragino Kaku Gothic ProN",Meiryo,sans-serif;overflow-wrap:anywhere}
+h1,h2,h3,p,ul,ol,blockquote,figure,dl,dd {margin:0}
+h1,h2,h3 {line-height:1.4;text-wrap:balance}
+h2 {font-size:clamp(22px,3vw,32px);letter-spacing:-.035em}
+h3 {font-size:17px}
+button,.button {display:inline-flex;justify-content:center;align-items:center;gap:7px;min-height:42px;padding:9px 14px;font:inherit;font-weight:700;font-size:14px;line-height:1.5;background:var(--card);color:var(--ink);border:1px solid var(--rule);border-radius:6px;cursor:pointer;text-decoration:none}
+button:hover,.button:hover {border-color:var(--blue);color:var(--blue)}
+button:disabled {opacity:.55;cursor:wait}
+:focus-visible {outline:3px solid var(--blue);outline-offset:3px}
+[hidden] {display:none!important}
+.icon {width:18px;height:18px;flex:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none}
+main,header {width:min(1120px,93%);margin:auto}
+header,.brand,.tools,.badge,.row,.controls,.folio,.kicker {display:flex;align-items:center}
+header,.row,.folio {justify-content:space-between;gap:12px}
+header {padding:18px 0}
+.brand {font:bold 20px/1 Arial,sans-serif;letter-spacing:-.04em;gap:9px;white-space:nowrap}
+.brand svg {width:32px;height:32px}
+.badge {gap:4px;color:var(--teal);font:bold 12px Arial,sans-serif;white-space:nowrap}
+.badge.private,.warn {color:var(--amber)}
+.tools {margin-left:auto;gap:5px}
+.tools button {padding:6px 10px;background:none;border-color:transparent;font-size:13px}
+.tools button:hover {border-color:var(--rule)}
+.sheet {background:var(--card);border:1px solid var(--rule);border-radius:10px}
+.hero {padding:0 clamp(20px,3.6vw,48px);border-top:4px solid var(--ink)}
+.folio,.kicker,dt,.caption {font:700 12px/1.55 var(--mono),sans-serif;letter-spacing:.065em;color:var(--sub)}
+.folio {padding:15px 0;border-bottom:1px solid var(--rule);flex-wrap:wrap}
+.folio strong {color:var(--ink);font-size:16px;letter-spacing:.04em}
+.kicker {gap:9px;color:var(--blue)}
+.kicker:before {content:"";width:23px;height:3px;background:currentColor;flex:none}
+.cover {display:grid;grid-template-columns:38% 1fr;align-items:center;gap:5%;padding:clamp(26px,4vw,50px) 0}
+.type {text-align:center}
+.stamp {border:4px solid currentColor;outline:1px solid currentColor;outline-offset:-10px;color:var(--seal);font:1000 clamp(68px,10vw,120px)/1.3 "Arial Black",Arial,sans-serif;letter-spacing:-.07em;padding:5px .07em 5px 0;transform:rotate(-2deg);overflow-wrap:normal}
+.type h1 {margin-top:20px;font-size:clamp(24px,3vw,38px);font-family:var(--serif)}
+.type .caption {margin-bottom:15px}
+.title {font:bold clamp(25px,3.1vw,40px)/1.45 var(--serif);letter-spacing:-.045em;margin:7px 0;text-wrap:balance}
+.essence {font-size:16px}
+blockquote {position:relative;margin-top:22px;border:1px solid var(--rule);padding:14px 19px;border-radius:8px;background:var(--paper);font-weight:600}
+blockquote:before {content:"";width:12px;height:12px;position:absolute;left:25px;top:-8px;background:inherit;border:solid var(--rule);border-width:1px 0 0 1px;transform:rotate(45deg)}
+blockquote .kicker {margin-bottom:4px}
+.facts {display:grid;grid-template-columns:1fr 1fr 1.2fr 1fr;padding:20px 0 24px;border-top:1px solid var(--rule)}
+.facts div+div {border-left:1px solid var(--rule);padding-left:20px}
+.facts div {padding-right:12px}
+dd {font-weight:bold;line-height:1.5;margin-top:4px}
+.facts span {display:block}
+.studio {display:grid;grid-template-columns:minmax(280px,40%) 1fr;gap:clamp(20px,4vw,58px);align-items:center;margin:26px 0 38px;padding:clamp(18px,3vw,36px)}
+.preview {position:relative;border:1px solid var(--rule);border-radius:4px;overflow:hidden}
+canvas {display:block;width:100%;height:auto;aspect-ratio:1}
+.controls {gap:6px;margin-top:12px}
+.controls button {flex:1;padding:5px 0;min-height:36px;font:700 13px var(--mono)}
+.controls button[aria-pressed=true],.dark {background:var(--ink);color:var(--card);border-color:var(--ink)}
+.dark:hover {background:var(--blue);color:var(--card)}
+.studio h2 {margin:8px 0 12px}
+.help,.small,.note {color:var(--sub);font-size:14px}
+.actions {display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0 10px}
+.primary {grid-column:1/-1;font-size:16px;padding:14px 8px;background:#0F52BA;color:#fff;border-color:#0F52BA}
+.primary:hover {background:#093F95;color:white}
+#status {min-height:1.7em;font-size:13px;color:var(--blue)}
+progress {accent-color:var(--blue);width:100%;height:9px}
+details {font-size:14px}
+summary {cursor:pointer;color:var(--sub);font-weight:bold}
+#draft {white-space:pre-wrap;user-select:all;margin-top:8px}
+.tabs {display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--rule);margin-bottom:20px}
+.tabs button {background:none;border:0;border-radius:0;border-bottom:3px solid transparent;padding:13px 4px;color:var(--sub);font-size:16px}
+.tabs button[aria-selected=true] {border-color:var(--seal);color:var(--ink)}
+.panel {margin-bottom:30px}
+.panel > h2 {margin:25px 0 16px;font-family:var(--serif)}
+.grid,.trio {display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin:16px 0}
+.trio {grid-template-columns:repeat(3,1fr)}
+.box {padding:clamp(18px,2.1vw,27px);break-inside:avoid}
+.box h3 {display:flex;align-items:center;gap:9px;margin-bottom:13px}
+.box h3:before {content:"";height:16px;width:4px;background:var(--accent,var(--blue));flex:none}
+.box p+p,.box ul,.box ol,.box details,.box details p {margin-top:9px}
+ul,ol {padding-left:1.4em}
+li+li {margin-top:7px}
+li::marker {color:var(--accent,var(--blue));font-weight:bold}
+li p {color:var(--sub);font-size:14px}
+.meter {padding:8px 0}
+.meter .row {align-items:baseline;font-size:14px;font-weight:bold}
+.meter .row span:not(.metric) {flex:1}
+.meter .row span:last-child {text-align:right}
+.meter svg {display:block;width:100%;height:18px}
+.metric {color:var(--blue);font-family:var(--mono);white-space:nowrap}
+.chart {width:100%;display:block;max-height:305px;margin:auto}
+.bar {background:var(--rule);height:8px;margin:6px 0 15px}
+.bar div {background:var(--blue);height:100%}
+.lead {font:bold clamp(22px,3vw,34px)/1.5 var(--serif)}
+footer {margin:28px 0 44px;border-top:1px solid var(--rule);padding:16px 0}
+footer p {margin-top:8px}
+@media(min-width:970px),print {
+  .panel > h2 {font-size:25px;margin:16px 0 12px}
+  .panel .grid,.panel .trio {gap:12px;margin:12px 0}
+  .panel .box {padding:16px 20px}
+  .panel h3 {margin-bottom:8px}
+  .panel li+li {margin-top:4px}
+  .panel .meter {padding:5px 0}
+  #panel0 .chart {max-height:252px}
+  #panel0 .grid:first-of-type details {margin-top:0}
+  #panel0 .grid:nth-last-of-type(-n+2) {font-size:14px}
+  #panel0 .grid:nth-last-of-type(-n+2) .box {padding-block:11px}
+  #panel0 .grid:nth-last-of-type(-n+2) h3 {font-size:15px;margin-bottom:4px}
+}
+@media(max-width:860px) {
+  .facts {grid-template-columns:1fr 1fr;row-gap:14px}
+  .facts div:nth-child(odd) {border:none;padding-left:0}
+  .actions button,.actions a {font-size:13px;padding:10px 6px}
+  .actions .primary {font-size:15px}
+  .tabs button {font-size:14px}
+  .trio {grid-template-columns:1fr}
+}
+@media(max-width:720px) {
+  main,header {width:92%}
+  header {gap:6px;padding:10px 0;flex-wrap:wrap}
+  .brand {font-size:15px;gap:4px}
+  .brand svg {width:24px;height:24px}
+  .badge {font-size:10px;gap:2px}
+  .badge .icon {width:14px}
+  .tools {gap:0}
+  .tools button {padding:5px 6px;font-size:12px;min-height:38px;gap:3px}
+  .tools .icon {width:16px}
+  .tools button:last-child .icon {display:none}
+  .folio {font-size:10px;gap:4px}
+  .folio strong {font-size:13px}
+  .cover,.studio,.grid {grid-template-columns:1fr;gap:18px}
+  .type {width:min(100%,380px);margin:auto}
+  .stamp {font-size:clamp(58px,20vw,108px)}
+  .type h1 {margin-top:13px;font-size:27px}
+  .title {font-size:clamp(20px,5.3vw,25px)}
+  .essence {font-size:15px}
+  blockquote {padding:12px}
+  .facts {font-size:13px;line-break:strict}
+  .facts div+div {padding-left:12px}
+  .facts div:nth-child(odd) {padding-left:0}
+  dt {font-size:11px;letter-spacing:0}
+  .studio {margin:18px 0 26px}
+  .actions {gap:7px}
+  .actions .icon {display:none}
+  .tabs {grid-template-columns:1fr 1fr}
+  .grid,.trio {gap:12px;margin:12px 0}
+  .controls button {min-height:40px}
+}
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after {animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+@media print {
+  :root,:root.night {color-scheme:light;--paper:white;--card:white;--ink:#111827;--rule:#CCC;--sub:#4B5563;--seal:#D9381E;--blue:#0F52BA;--teal:#0F766E;--amber:#B45309;--jade:#0D9488}
+  body {font-size:10pt;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .tools,.studio,.tabs {display:none}
+  main,header {width:100%}
+  .panel[hidden],.panel {display:block!important}
+  .panel {break-before:page}
+  .hero {break-inside:avoid}
+  .cover {grid-template-columns:38% 1fr}
+  .stamp {font-size:7.8vw}
+  .box {padding:12px}
+  .grid {grid-template-columns:1fr 1fr;gap:10px}
+  .trio {grid-template-columns:repeat(3,1fr);gap:10px}
+  .small,li p,details {font-size:9pt}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="saveIcon" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+  <symbol id="playIcon" viewBox="0 0 24 24"><path d="M6 4v16l14-8z" fill="currentColor"/></symbol>
+  <symbol id="pauseIcon" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
+</svg>
+<header>
+  <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="5" fill="var(--seal)"/><path d="M3 17h7l4-10 5 18 3-8h7" fill="none" stroke="var(--card)" stroke-width="3"/></svg>AI KARTE</div>
+  <div class="badge" id="privacy"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 6v6q1 6 9 10 8-4 9-10V6zM8 12l3 3 5-6"/></svg><span>Public Safe</span></div>
+  <div class="tools">
+    <button id="theme" aria-label="テーマ切替（紙／夜）" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/></svg><span>夜</span></button>
+    <button id="expand" aria-pressed="false">全表示</button>
+    <button id="print"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 13h12v8H6z"/></svg>印刷</button>
+  </div>
+</header>
+<main>
+  <section class="hero sheet" aria-label="AIカルテ 表紙">
+    <div class="folio"><strong id="period"></strong><span id="subject"></span></div>
+    <div class="cover">
+      <div class="type"><div class="caption">対AI MBTI　/　AI TYPE</div><div class="stamp" id="code"></div><h1 id="typeName"></h1></div>
+      <div><div class="kicker">あなたの称号</div><p class="title" id="title"></p><p class="essence" id="essence"></p>
+        <blockquote><div class="kicker">AIからの取扱本音メモ</div><p id="quote"></p></blockquote>
+      </div>
+    </div>
+    <dl class="facts" id="facts"></dl>
+  </section>
+  <section class="studio sheet" aria-labelledby="studioTitle">
+    <figure>
+      <div class="preview"><canvas id="reelCanvas" width="1080" height="1080" aria-label="AIカルテの動画プレビュー"></canvas></div>
+      <figcaption class="controls" id="controls">
+        <button id="play" aria-label="再生"><svg class="icon" aria-hidden="true"><use href="#playIcon"/></svg></button>
+      </figcaption>
+    </figure>
+    <div>
+      <div class="kicker">X MOVIE STUDIO　/　10 SEC</div>
+      <h2 id="studioTitle">私のカルテ、10秒で。</h2>
+      <p class="help" id="hint">2秒ずつ、5枚でひとめぐり。好きな場面を選んで、画像でも持ち帰れます。</p>
+      <div class="actions">
+        <button class="primary" id="record"><svg class="icon" aria-hidden="true"><use href="#saveIcon"/></svg>X用ショート動画を保存（10秒）</button>
+        <button id="png">今のカードをPNG保存</button><button id="allPng">5枚まとめてPNG保存</button>
+        <button id="copy"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5V3H3v13h2"/></svg>Xポスト文をコピー</button>
+        <a id="intent" class="button dark" target="_blank" rel="noopener noreferrer">Xで投稿画面を開く<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+      </div>
+      <progress hidden id="progress" max="10000" value="0" aria-label="録画の進み具合"></progress>
+      <p id="status" role="status"></p>
+      <details id="post"><summary>ポスト文を確認する</summary><p id="draft"></p></details>
+    </div>
+  </section>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="カルテの項目"></nav>
+  <div id="panels"></div>
+  <footer><details id="meta"><summary>免責・バイアス補正・データ範囲</summary></details></footer>
+</main>
+<script id="karute-data" type="application/json">__KARUTE_DATA_JSON__</script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const data = JSON.parse($("karute-data").textContent);
+const {profile, aiMbti:ai, cognitionRadar:radar, strengthsAndTraps:traits, highlights2026:year,
+       plan2027:plan, xShare:share, meta, period, nextPeriod} = data;
+const axisCodes = ["DC","SV","AT","FM"];
+const span = period + " → " + nextPeriod;
+const number = n => String(n).padStart(2,"0");
+const score = n => Math.round(n * 10) / 10;
+const set = (id, text) => { $(id).textContent = text };
+function add(parent, tag, text, cls) {
+  const el = document.createElement(tag);
+  if (text != null) el.textContent = text;
+  if (cls) el.className = cls;
+  parent.append(el);
+  return el;
+}
+function svg(parent, tag, attrs, text) {
+  const el = document.createElementNS("http://www.w3.org/2000/svg",tag);
+  for (const [key,value] of Object.entries(attrs)) el.setAttribute(key,value);
+  if (text != null) el.textContent = text;
+  parent.append(el);
+  return el;
+}
+document.title = profile.displayName + "のAIカルテ｜" + span;
+set("period",span);
+set("subject",profile.displayName + "　/　AIカルテ");
+set("code",ai.code);
+set("typeName",ai.name);
+set("title",profile.title);
+set("essence",profile.essence);
+set("quote",profile.quoteFromAi);
+if (!data.publicSafe) {
+  set("privacy","非公開用");
+  $("privacy").classList.add("private");
+  set("hint","公開用の安全チェックを通していません。共有前に動画と投稿文を確認してください。");
+  $("hint").classList.add("warn");
+}
+for (const [label,...lines] of [
+  ["対AIタイプ",ai.code + " / " + ai.name],["思考性格",profile.mindType],
+  ["行動推定 IQ・EQ","IQ " + profile.iqBand,"EQ " + profile.eqBand],["相棒",profile.bestPartner]
+]) {
+  const cell = add($("facts"),"div");
+  add(cell,"dt",label);
+  const value = add(cell,"dd");
+  lines.forEach(line => add(value,"span",line));
+}
+$("theme").onclick = () => {
+  const night = document.documentElement.classList.toggle("night");
+  $("theme").setAttribute("aria-pressed",night);
+  $("theme").querySelector("span").textContent = night ? "紙" : "夜";
+};
+$("print").onclick = () => window.print();
+let openedForPrint = [];
+window.addEventListener("beforeprint",() => {
+  openedForPrint = [...document.querySelectorAll(".panel details:not([open]),footer details:not([open])")];
+  openedForPrint.forEach(d => d.open = true);
+});
+window.addEventListener("afterprint",() => openedForPrint.forEach(d => d.open = false));
+
+const labels = ["まとめ","対AI MBTI・頭脳",period+"の軌跡・クセ",nextPeriod+"戦略・取説"];
+const panels = labels.map((label,i) => {
+  const tab = add($("tabs"),"button",label);
+  tab.id = "tab"+i;
+  tab.setAttribute("role","tab");
+  tab.setAttribute("aria-controls","panel"+i);
+  tab.onclick = () => selectTab(i);
+  tab.onkeydown = event => {
+    const next = {ArrowLeft:(i+3)%4,ArrowRight:(i+1)%4,Home:0,End:3}[event.key];
+    if (next == null) return;
+    event.preventDefault();
+    $("tab"+next).focus();
+    selectTab(next);
+  };
+  const panel = add($("panels"),"section",null,"panel");
+  panel.id = "panel"+i;
+  panel.setAttribute("role","tabpanel");
+  panel.setAttribute("aria-labelledby",tab.id);
+  add(panel,"h2",number(i+1)+"　"+label);
+  return panel;
+});
+let selected = 0;
+function selectTab(index,showAll=false) {
+  selected = index;
+  panels.forEach((panel,i) => {
+    panel.hidden = !showAll && i !== index;
+    $("tab"+i).setAttribute("aria-selected",i === index);
+    $("tab"+i).tabIndex = i === index ? 0 : -1;
+  });
+  $("expand").setAttribute("aria-pressed",showAll);
+  set("expand",showAll ? "タブ表示" : "全表示");
+}
+$("expand").onclick = () => selectTab(selected,$("expand").getAttribute("aria-pressed") !== "true");
+selectTab(0);
+function box(parent,title,accent="blue") {
+  const card = add(parent,"article",null,"sheet box");
+  card.style.setProperty("--accent","var(--"+accent+")");
+  add(card,"h3",title);
+  return card;
+}
+function grid(parent,cls="grid") { return add(parent,"div",null,cls) }
+function list(card,items,ordered=false) {
+  const ul = add(card,ordered?"ol":"ul");
+  for (const item of items) {
+    const li = add(ul,"li");
+    if (typeof item === "string") li.textContent = item;
+    else {
+      add(li,"b",item.title);
+      add(li,"p",item.detail ?? item.action);
+    }
+  }
+}
+function point(i,r,x,y) {
+  const a = i*Math.PI/3;
+  return [x+r*Math.sin(a),y-r*Math.cos(a)];
+}
+const [overview,brain,historyPanel,strategy] = panels;
+const charts = grid(overview);
+const mind = box(charts,"6軸知能レーダー");
+const plot = svg(mind,"svg",{viewBox:"0 0 460 306",class:"chart",role:"img","aria-label":radar.map(a=>a.label+" "+a.score).join("、")});
+function polygon(values,attrs) {
+  svg(plot,"polygon",{points:values.map((v,i)=>point(i,v,230,153).join(",")).join(" "),...attrs});
+}
+for (let r=22;r<=110;r+=22) polygon(Array(6).fill(r),{fill:"none",stroke:"var(--rule)"});
+radar.forEach((a,i) => {
+  const [x,y] = point(i,110,230,153);
+  svg(plot,"line",{x1:230,y1:153,x2:x,y2:y,stroke:"var(--rule)"});
+});
+polygon(radar.map(a=>a.score*1.1),{fill:"var(--blue)","fill-opacity":.14,stroke:"var(--blue)","stroke-width":3});
+radar.forEach(({label,score:v},i) => {
+  const [x,y] = point(i,v*1.1,230,153);
+  svg(plot,"circle",{cx:x,cy:y,r:4,fill:"var(--blue)"});
+  const cx = [230,390,390,230,70,70][i], cy = [16,89,205,284,205,89][i];
+  const attrs = {x:cx,y:cy,"text-anchor":"middle","font-size":16,"font-weight":700,fill:"var(--ink)"};
+  if ([1,2,4,5].includes(i) && Array.from(label).length>8) {
+    attrs.textLength=127;
+    attrs.lengthAdjust="spacingAndGlyphs";
+  }
+  svg(plot,"text",attrs,label);
+  svg(plot,"text",{x:cx,y:cy+19,"text-anchor":"middle",fill:"var(--blue)","font-size":17,"font-weight":700},score(v));
+});
+const insights = radar.filter(a=>a.detail);
+if (insights.length) {
+  const details = add(mind,"details");
+  add(details,"summary","6軸の読み方");
+  insights.forEach(a=>add(details,"p",a.label+"　"+a.detail));
+}
+function meter(card,left,right,value,note) {
+  const line = add(card,"div",null,"meter");
+  const row = add(line,"div",null,"row");
+  add(row,"span",left);
+  add(row,"span",score(100-value)+" : "+score(value),"metric");
+  add(row,"span",right);
+  const track = svg(line,"svg",{viewBox:"0 0 320 18",preserveAspectRatio:"none","aria-hidden":"true"});
+  const x = 7+value*3.06;
+  svg(track,"rect",{x:7,y:7,width:306,height:4,rx:2,fill:"var(--rule)"});
+  svg(track,"rect",{x:Math.min(x,160),y:7,width:Math.abs(x-160),height:4,fill:"var(--blue)"});
+  svg(track,"path",{d:"M160 3v12",stroke:"var(--sub)"});
+  svg(track,"circle",{cx:x,cy:9,r:6,fill:"var(--blue)",stroke:"var(--card)","stroke-width":2});
+  if (note) add(line,"p",note,"small");
+}
+const persona = box(charts,"性格のバランス");
+data.personalitySliders.forEach(a=>meter(persona,a.leftLabel,a.rightLabel,a.value));
+const contrast = grid(overview);
+list(box(contrast,"武器になる強み","jade"),traits.strengths,true);
+list(box(contrast,"裏返しの急所","seal"),traits.traps,true);
+const places = grid(overview);
+list(box(places,"伸びる環境","jade"),traits.goodEnvironments);
+list(box(places,"消耗する環境","amber"),traits.drainEnvironments);
+const people = grid(overview);
+add(box(people,"相性のいい相手","jade"),"p",profile.bestPartner);
+list(box(people,"ぶつかりやすい相手","amber"),traits.avoidPeople ?? ["記載なし"]);
+
+const analysis = grid(brain);
+const axes = box(analysis,ai.code+"　"+ai.name);
+add(axes,"p",ai.summary);
+ai.axes.forEach((a,i)=>meter(axes,axisCodes[i][0]+" "+a.leftLabel,axisCodes[i][1]+" "+a.rightLabel,100-a.scoreLeft,a.note));
+const team = box(analysis,"相性のいいAI編成","jade");
+add(team,"p",ai.bestAiPartner);
+if (ai.aiStack) list(team,ai.aiStack.map(item=>({title:item.role,detail:item.label})));
+const risks = grid(brain);
+add(box(risks,"AIで事故る罠","seal"),"p",ai.pitfallWithAi);
+const iq = box(risks,"行動から推定した IQ・EQ","amber");
+add(iq,"b","IQ "+profile.iqBand+"　EQ "+profile.eqBand);
+add(iq,"p",profile.iqNote || meta.disclaimer,"note");
+
+const themes = [...year.themes].sort((a,b)=>b.share-a.share);
+const timeline = grid(historyPanel);
+const topics = box(timeline,"公開テーマの配分");
+for (const item of themes) {
+  const row = add(topics,"div",null,"row");
+  add(row,"span",item.label);
+  add(row,"b",score(item.share)+"%","metric");
+  add(add(topics,"div",null,"bar"),"div").style.width = item.share+"%";
+}
+list(box(timeline,"時期別ハイライト","jade"),year.moments.map(m=>({title:m.period+"　"+m.title,detail:m.summary})));
+const rhythm = grid(historyPanel);
+add(box(rhythm,"自分では気づきにくいパターン","amber"),"p",year.hiddenPattern);
+const hourly = box(rhythm,"24時間の集中リズム");
+const hours = year.hourlyActivity;
+const bars = svg(hourly,"svg",{viewBox:"0 0 432 152",class:"chart",role:"img","aria-label":hours.map((h,i)=>i+"時 "+h).join("、")});
+hours.forEach((h,i) => {
+  const bar = svg(bars,"rect",{x:i*18+2,y:116-h,width:14,height:h,rx:2,fill:h===Math.max(...hours)?"var(--seal)":"var(--blue)"});
+  svg(bar,"title",{},i+"時　"+h);
+  if (!(i%3)) svg(bars,"text",{x:i*18+1,y:138,fill:"var(--sub)","font-size":14},number(i));
+});
+add(hourly,"p",year.peakWindow);
+const north = box(strategy,nextPeriod+"年のテーマ");
+add(north,"p",plan.theme,"lead");
+add(north,"p",plan.northStar);
+const bets = grid(strategy,"trio");
+plan.bets.forEach((b,i)=>add(box(bets,"勝負手 "+number(i+1)+"　"+b.title,"seal"),"p",b.action));
+const roles = grid(strategy,"trio");
+list(box(roles,"AIに丸投げ"),plan.delegateToAi);
+list(box(roles,"人間が握る","jade"),plan.keepHuman);
+list(box(roles,"やめること","amber"),plan.stopDoing);
+const habits = grid(strategy);
+list(box(habits,"高ROI習慣パッチ"),plan.habitPatches,true);
+list(box(habits,"最初の30日アクション","jade"),plan.first30Days,true);
+for (const [name,value] of [["免責",meta.disclaimer],["バイアス補正",meta.biasNote],["データ範囲",meta.sourcesSummary],["作成日",meta.generatedAt]]) {
+  add($("meta"),"p",name+"　"+value);
+}
+const body = share.postText.trim();
+const seen = new Set(Array.from(body.matchAll(/[#＃]([\p{L}\p{N}_ー]+)/gu),m=>m[1].toLowerCase()));
+const tags = [];
+for (const raw of share.hashtags) {
+  const name = raw.trim().replace(/^[#＃]+/,"").trim();
+  if (name && !seen.has(name.toLowerCase())) {
+    tags.push("#"+name);
+    seen.add(name.toLowerCase());
+  }
+}
+const post = [body,tags.join(" ")].filter(Boolean).join("\n\n");
+set("draft",post);
+$("intent").href = "https://x.com/intent/tweet?text="+encodeURIComponent(post);
+$("copy").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(post);
+    set("status","ポスト文をコピーしました。動画や画像は投稿画面で添付してください。");
+  } catch {
+    $("post").open = true;
+    const selection = window.getSelection();
+    selection.selectAllChildren($("draft"));
+    set("status","選択したポスト文を手動でコピーしてください。");
+  }
+};
+
+const canvas = $("reelCanvas");
+const ctx = canvas.getContext("2d",{alpha:false});
+const ink="#111827", muted="#4B5563", paper="#F7F6F2", rule="#E2DFD7";
+const seal="#D9381E", blue="#0F52BA", jade="#0D9488", amber="#B45309";
+const sans = 'Arial,"Yu Gothic","Hiragino Sans",Meiryo,sans-serif';
+const serif = '"Yu Mincho","Hiragino Mincho ProN",serif';
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+const layouts = new Map();
+function layout(text,w,h,max,family) {
+  const key = JSON.stringify([text,w,h,max,family]);
+  if (layouts.has(key)) return layouts.get(key);
+  const glyphs = Array.from(String(text).replace(/\s+/gu," ").trim());
+  let size = max, lines;
+  while (size >= 1) {
+    ctx.font = "bold "+size+"px "+family;
+    lines = [];
+    let line = "";
+    for (const c of glyphs) {
+      if (line && ctx.measureText(line+c).width > w-6) {
+        if (/[。、！？』）】」]/u.test(c) && line.length > 1) {
+          const chars = Array.from(line);
+          const last = chars.pop();
+          lines.push(chars.join(""));
+          line = last;
+        } else {
+          lines.push(line);
+          line = "";
+        }
+      }
+      line += c;
+    }
+    if (line) lines.push(line);
+    if (lines.length*size*1.26 <= h && lines.every(s=>ctx.measureText(s).width<=w)) break;
+    size--;
+  }
+  const result = {lines,size:Math.max(1,size)};
+  layouts.set(key,result);
+  return result;
+}
+function type(text,x,y,w,h,max,color=ink,align="left",family=sans) {
+  const {lines,size} = layout(text,w,h,max,family);
+  ctx.fillStyle = color;
+  ctx.font = "bold "+size+"px "+family;
+  ctx.textAlign = align;
+  ctx.textBaseline = "middle";
+  const anchor = x+(align==="center"?w/2:align==="right"?w:0);
+  lines.forEach((line,i)=>ctx.fillText(line,anchor,y+h/2+(i-(lines.length-1)/2)*size*1.26,w));
+}
+function rect(x,y,w,h,color) {
+  ctx.fillStyle = color;
+  ctx.fillRect(x,y,w,h);
+}
+function frame(x,y,w,h,color,weight=2) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = weight;
+  ctx.strokeRect(x,y,w,h);
+}
+function identity(t) {
+  type("対AI MBTI",70,129,940,65,42,muted,"center");
+  ctx.save();
+  ctx.translate(540,407);
+  ctx.rotate(-.033);
+  ctx.scale(.87+.13*t,.87+.13*t);
+  frame(-452,-157,904,314,seal,9);
+  frame(-436,-141,872,282,seal,2);
+  type(ai.code,-423,-145,846,290,228,seal,"center","'Arial Black',Arial,sans-serif");
+  ctx.restore();
+  type(ai.name,62,615,956,150,96,ink,"center",serif);
+  rect(493,792,94,7,seal);
+  type(profile.title,76,822,928,134,52,blue,"center");
+}
+function gauges(t) {
+  type("AIとの付き合い方",64,109,950,101,70,ink,"left",serif);
+  ai.axes.forEach((a,i)=>{
+    const y = 241+i*114;
+    const left = a.scoreLeft>=50;
+    type(axisCodes[i][0]+"  "+a.leftLabel,66,y,380,55,40,left?blue:muted);
+    type(axisCodes[i][1]+"  "+a.rightLabel,634,y,380,55,40,left?muted:blue,"right");
+    type(ai.code[i]+"  "+score(Math.max(a.scoreLeft,100-a.scoreLeft))+"%",448,y,184,55,35,blue,"center");
+    const dx = (50-a.scoreLeft)*9.2*t;
+    rect(80,y+74,920,9,rule);
+    rect(Math.min(540,540+dx),y+74,Math.abs(dx),9,blue);
+    ctx.beginPath();
+    ctx.arc(540+dx,y+78,15,0,2*Math.PI);
+    ctx.fillStyle=blue;
+    ctx.fill();
+  });
+  rect(64,712,952,251,paper);
+  rect(64,712,9,251,seal);
+  type("AIの本音",100,725,868,52,34,seal);
+  type(profile.quoteFromAi,100,783,874,163,44);
+}
+function intelligence(t) {
+  type("思考のかたち",64,108,952,91,65,ink,"left",serif);
+  const at = (i,r)=>point(i,r,540,445);
+  function shape(values,stroke,width,fill) {
+    ctx.beginPath();
+    values.forEach((v,i)=>ctx.lineTo(...at(i,v)));
+    ctx.closePath();
+    if (fill) {
+      ctx.fillStyle=fill;
+      ctx.fill();
+    }
+    ctx.lineWidth=width;
+    ctx.strokeStyle=stroke;
+    ctx.stroke();
+  }
+  for (let r=35;r<=175;r+=35) shape(Array(6).fill(r),rule,3);
+  radar.forEach((a,i)=>{
+    ctx.beginPath();
+    ctx.moveTo(540,445);
+    ctx.lineTo(...at(i,175));
+    ctx.strokeStyle=rule;
+    ctx.stroke();
+    const x = [330,715,715,330,33,33][i], y=[190,309,484,628,484,309][i];
+    const w = i%3===0 ? 420 : 332;
+    type(a.label+" "+score(a.score),x,y,w,76,37,ink,"center");
+  });
+  shape(radar.map(a=>a.score*1.75*t),blue,6,"rgba(15,82,186,.15)");
+  type(period+"年の主なテーマ",64,720,952,54,34,blue);
+  themes.slice(0,3).forEach((item,i)=>{
+    const y = 781+i*64;
+    type(item.label,64,y,570,60,38);
+    rect(662,y+24,210,13,rule);
+    rect(662,y+24,item.share*2.1*t,13,jade);
+    type(score(item.share)+"%",883,y,129,60,35,ink,"right");
+  });
+}
+function contrastScene(t) {
+  [[traits.strengths,"武器になる強み",blue],[traits.traps,"裏返しの急所",amber]].forEach(([items,title,color],j)=>{
+    const y=135+j*438;
+    type(title,64,y,956,96,71,color,"left",serif);
+    rect(64,y+104,952*t,5,color);
+    items.forEach((item,i)=>{
+      type(number(i+1),64,y+126+i*85,85,72,34,color);
+      type(item.title,152,y+126+i*85,862,72,50);
+    });
+  });
+}
+function future(t) {
+  type(nextPeriod+"年の勝負手",64,126,952,76,49,seal);
+  type(plan.theme,64,220,952,210,76,ink,"left",serif);
+  rect(64,450,952*t,5,ink);
+  plan.bets.forEach((item,i)=>{
+    type(number(i+1),64,480+i*80,84,70,34,seal);
+    type(item.title,150,480+i*80,866,70,48);
+  });
+  rect(64,752,952,219,blue);
+  type("AIに任せること",98,764,884,58,34,"#FFFFFF");
+  type(plan.delegateToAi[0],98,826,884,128,46,"#FFFFFF");
+}
+const scenes = [
+  ["対AIタイプ",identity],["4軸とAIの本音",gauges],["知能とテーマ",intelligence],
+  ["強みと急所",contrastScene],["来年の勝負手",future]
+];
+const duration = 2000 * scenes.length;
+function draw(index,ms=2000) {
+  const [name,paint] = scenes[index];
+  const t = reduced.matches ? 1 : 1-Math.pow(1-Math.min(1,ms/370),3);
+  rect(0,0,1080,1080,"#FFFFFF");
+  rect(0,0,1080,15,ink);
+  rect(64,51,32,32,seal);
+  type("AI KARTE",113,39,345,55,39);
+  type(span,504,39,512,55,34,muted,"right");
+  ctx.save();
+  ctx.translate(0,24*(1-t));
+  paint(t);
+  ctx.restore();
+  rect(64,995,952,3,rule);
+  type(name,64,1004,670,60,31,muted);
+  type(number(index+1)+" / 05",750,1004,266,60,32,ink,"right");
+  rect(0,1070,1080*(index+(reduced.matches?1:ms/2000))/5,10,seal);
+}
+const jumps = scenes.map(([name],i)=>{
+  const button=add($("controls"),"button",number(i+1));
+  button.setAttribute("aria-label","シーン"+(i+1)+" "+name);
+  button.onclick=()=>{
+    pause();
+    position=i*2000;
+    preview(position,true);
+  };
+  return button;
+});
+let position=0, started=0, animation=0, current=-1;
+function preview(time,still=false) {
+  const index=Math.min(4,Math.floor(time/2000));
+  if (current!==index) {
+    current=index;
+    jumps.forEach((button,i)=>button.setAttribute("aria-pressed",i===index));
+    canvas.setAttribute("aria-label","シーン"+(index+1)+" "+scenes[index][0]);
+  }
+  draw(index,still ? 2000 : time-index*2000);
+}
+function playIcon(playing) {
+  $("play").setAttribute("aria-label",playing?"一時停止":"再生");
+  $("play").querySelector("use").setAttribute("href",playing?"#pauseIcon":"#playIcon");
+}
+function pause() {
+  cancelAnimationFrame(animation);
+  animation=0;
+  playIcon(false);
+}
+function loop(now) {
+  position=Math.max(0,now-started)%duration;
+  preview(position);
+  animation=requestAnimationFrame(loop);
+}
+function play() {
+  started=performance.now()-position;
+  playIcon(true);
+  animation=requestAnimationFrame(loop);
+}
+$("play").onclick=()=>animation?pause():play();
+preview(0,true);
+if (!reduced.matches) play();
+reduced.addEventListener?.("change",()=>{ if (reduced.matches) { pause(); preview(position,true) } });
+
+function download(blob,name) {
+  const url=URL.createObjectURL(blob);
+  const a=add(document.body,"a");
+  a.download=name;
+  a.href=url;
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+const baseName="ai-karute-"+period;
+function saveCards(indices) {
+  const copies=indices.map(i=>{
+    draw(i);
+    return [i,new Promise(resolve=>canvas.toBlob(resolve,"image/png"))];
+  });
+  preview(position,!animation);
+  Promise.all(copies.map(async ([i,pending])=>{
+    const blob=await pending;
+    if (!blob) throw new Error();
+    download(blob,baseName+"-"+number(i+1)+".png");
+  })).then(()=>set("status",indices.length===1?"PNGの保存を開始しました。":"5枚の保存を開始しました。ブラウザで複数のダウンロードを許可してください。"))
+     .catch(()=>set("status","PNGを保存できませんでした。ブラウザの保存設定をご確認ください。"));
+}
+$("png").onclick=()=>saveCards([current]);
+$("allPng").onclick=()=>saveCards(scenes.map((_,i)=>i));
+const formats=["video/mp4;codecs=avc1","video/mp4","video/webm;codecs=vp9","video/webm"];
+const fallback="このブラウザでは録画できません。代わりに「今のカードをPNG保存」をお使いください。";
+const controls=[$("record"),$("play"),$("png"),$("allPng"),...jumps];
+function record() {
+  if (!canvas.captureStream || !window.MediaRecorder || !MediaRecorder.isTypeSupported) {
+    set("status",fallback);
+    return;
+  }
+  const resume=Boolean(animation);
+  pause();
+  controls.forEach(button=>button.disabled=true);
+  const progress=$("progress");
+  const chunks=[];
+  let stream,recorder,frameId,timeout,failure="",done=false;
+  function finish() {
+    if (done) return;
+    done=true;
+    clearTimeout(timeout);
+    cancelAnimationFrame(frameId);
+    document.removeEventListener("visibilitychange",onVisibility);
+    stream?.getTracks().forEach(track=>track.stop());
+    progress.hidden=true;
+    controls.forEach(button=>button.disabled=false);
+    preview(position,true);
+    if (resume) play();
+    if (failure || !chunks.length) {
+      set("status",failure || fallback);
+      return;
+    }
+    const mime=recorder.mimeType || chunks[0].type;
+    const extension=mime.includes("mp4") ? "mp4" : "webm";
+    download(new Blob(chunks,{type:mime}),baseName+"-x."+extension);
+    set("status",extension==="mp4" ? "MP4の保存を開始しました。" : "WebMで保存しました。Xで添付できない場合はPNGをご利用ください。");
+  }
+  function stop() {
+    cancelAnimationFrame(frameId);
+    if (recorder.state==="recording") recorder.stop();
+    else finish();
+  }
+  function onVisibility() {
+    if (document.hidden) {
+      failure="画面が非表示になったため録画を中断しました。この画面を開いたまま再度お試しください。";
+      stop();
+    }
+  }
+  try {
+    preview(0);
+    stream=canvas.captureStream(30);
+    for (const mimeType of formats) {
+      if (!MediaRecorder.isTypeSupported(mimeType)) continue;
+      try {
+        recorder=new MediaRecorder(stream,{mimeType,videoBitsPerSecond:8000000});
+        recorder.ondataavailable=e=>{ if (e.data.size) chunks.push(e.data) };
+        recorder.onstop=finish;
+        recorder.onerror=()=>{ failure=fallback; finish() };
+        recorder.start();
+        break;
+      } catch { recorder=null }
+    }
+    if (!recorder) throw new Error();
+    progress.value=0;
+    progress.hidden=false;
+    set("status","録画中です。10秒間この画面を開いたままにしてください。");
+    document.addEventListener("visibilitychange",onVisibility);
+    const start=performance.now();
+    function capture(now) {
+      const elapsed=Math.max(0,Math.min(duration,now-start));
+      preview(elapsed);
+      progress.value=elapsed;
+      frameId=requestAnimationFrame(capture);
+    }
+    capture(start);
+    timeout=setTimeout(stop,duration);
+  } catch {
+    failure=fallback;
+    finish();
+  }
+}
+$("record").onclick=record;
+</script>
+</body>
+</html>
