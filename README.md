@@ -102,9 +102,7 @@ python -B -X utf8 skills/ai-karute/scripts/build.py --sample --out-dir dist/samp
 python -B -X utf8 -m unittest discover -s tests -v
 ```
 
-## 謝辞とライセンス
-
-AIとの1年を振り返るという Peter Yang 氏の [`/wrapped`](https://github.com/petergyang/wrapped) に着想を得て、日本向けにゼロから設計しました。アイデアを公開してくださった Peter Yang 氏に感謝します。
+## ライセンス
 
 [MIT ライセンス](LICENSE) で公開しています。
 
@@ -128,4 +126,4 @@ Open the standalone HTML, download the 10-second MP4 if available, or record the
 
 The scripts read local logs without changing them. Excerpts the agent reads are processed under the same terms as your chat. [Privacy controls](skills/ai-karute/references/privacy.md) help reduce exposure. Review every file before sharing. Nothing is posted automatically.
 
-Inspired by Peter Yang’s [`/wrapped`](https://github.com/petergyang/wrapped) and designed from scratch for Japanese users. [MIT License](LICENSE).
+[MIT License](LICENSE).
