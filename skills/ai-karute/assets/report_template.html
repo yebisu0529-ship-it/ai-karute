@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>AI KARTE REPORT ｜ 本人専用・詳細分析</title>
+<style>
+:root {
+  --paper:#F7F6F2; --card:#FFFFFF; --line:#DEDAD0; --ink:#111827; --sub:#4B5563;
+  --red:#D9381E; --blue:#0F52BA; --jade:#0D9488; --amber:#B45309;
+  --soft:#EDF3FC; --sea:#EBF7F5; --sand:#FFF6EB;
+  --serif:"Yu Mincho","Hiragino Mincho ProN","Noto Serif CJK JP",serif;
+  --gap:18px; --pad:21px; --space:36px;
+}
+@media screen {
+  :root.night {
+    color-scheme:dark;
+    --paper:#13191F; --card:#1C252E; --line:#404B55; --ink:#F7F6F2; --sub:#C0CAD3;
+    --red:#FF8874; --blue:#92BCFF; --jade:#56D2C4; --amber:#F7B568;
+    --soft:#1D304A; --sea:#183732; --sand:#392D22;
+  }
+}
+* { box-sizing:border-box; min-width:0 }
+body {
+  margin:0; background:var(--paper); color:var(--ink); font:16px/1.85 "Yu Gothic Medium",
+    "Hiragino Sans","Noto Sans CJK JP",Meiryo,sans-serif;
+  overflow-wrap:anywhere; line-break:strict; font-variant-numeric:tabular-nums;
+}
+h1,h2,h3,h4,p,ul,blockquote,figure,dl,dd { margin:0 }
+h1,h2,h3,h4 { line-height:1.42; text-wrap:pretty }
+h1,h2,.headline,.feature { font-family:var(--serif); font-weight:700; letter-spacing:.025em }
+h1 { font-size:clamp(1.85rem,4.5vw,3.25rem) }
+h2 { font-size:clamp(1.48rem,3vw,2.25rem) }
+h3 { font-size:1.22em; margin:var(--space) 0 .8em; display:flex; align-items:center; gap:.7em }
+h3::before { content:""; width:.32em; height:1em; flex:none; background:var(--blue) }
+h3::after { content:""; height:1px; background:var(--line); flex:auto }
+h4 { font-size:1.08em; margin-bottom:.48em }
+p + p, ul, .note, .field { margin-top:.55em }
+ul { padding-left:1.2em }
+li::marker { color:var(--blue) }
+li + li { margin-top:.28em }
+button,a { color:inherit; font:inherit; font-weight:bold; cursor:pointer }
+button { background:var(--card); border:1px solid var(--line); padding:.55em 1em; border-radius:6px }
+button:hover,a:hover { color:var(--blue); border-color:var(--blue) }
+button.primary { background:var(--ink); border-color:var(--ink); color:var(--card) }
+button.primary:hover { background:var(--blue); border-color:var(--blue) }
+:focus-visible { outline:3px solid var(--blue); outline-offset:3px }
+svg { display:block; width:100%; height:auto; font-family:inherit }
+header { background:var(--card); border-bottom:1px solid var(--line) }
+.bar,main,nav { max-width:1120px; margin:auto; padding-inline:36px }
+.bar,.row,.brand,nav,.chapter-header,.cover-line {
+  display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
+}
+.bar { padding-block:16px; font-size:14px }
+.brand { font:900 17px/1.3 Arial,sans-serif; letter-spacing:.075em; justify-content:flex-start }
+.logo { width:32px }
+.badge { color:var(--red); font-size:12px; letter-spacing:.04em; font-weight:bold }
+nav { margin:22px auto 30px; font-size:14px; gap:6px }
+nav a { text-decoration:none; padding:.4em .15em }
+nav b,.number,.serial { font-family:Arial,sans-serif; color:var(--red); margin-right:.55em }
+main { padding-bottom:90px }
+.cover { background:var(--card); padding:clamp(20px,4vw,52px); border:1px solid var(--line); border-top:5px solid var(--ink) }
+.cover-line { border-bottom:1px solid var(--line); padding-bottom:1em; font-weight:bold }
+.eyebrow,.serial { font:bold .8em/1.45 Arial,sans-serif; letter-spacing:.12em }
+.eyebrow { color:var(--blue) }
+.identity { display:grid; grid-template-columns:32% 1fr; align-items:center; gap:5%; margin:var(--space) 0 }
+.stamp {
+  display:grid; text-align:center; align-content:center; padding:.75em .2em; color:var(--red);
+  border:3px solid; outline:1px solid; outline-offset:-8px; border-radius:6px;
+}
+.stamp strong { font:900 clamp(46px,7vw,84px)/1.12 Arial,sans-serif; letter-spacing:-.04em }
+.stamp span { font:bold .78em Arial,sans-serif; letter-spacing:.22em }
+.identity h4 { color:var(--blue); margin:.48em 0 }
+.stats { display:grid; grid-template-columns:1fr 1.5fr 1fr 1fr; border-block:2px solid var(--ink) }
+.stats div { padding:1em .85em }
+.stats div + div { border-left:1px solid var(--line) }
+.stats dt,.note,.muted { color:var(--sub); font-size:.88em }
+.stats dd { font-weight:bold; line-height:1.55; margin-top:.4em }
+.headline { font-size:clamp(1.45rem,3vw,2.05rem); line-height:1.55; margin:.5em 0 }
+.summary { margin-top:var(--space) }
+.chapter { margin-top:78px; scroll-margin-top:24px }
+.chapter-header { justify-content:flex-start; border-block:2px solid var(--ink); gap:1em; padding:.8em 0; margin-bottom:var(--gap) }
+.chapter-header h2 { flex:1 }
+.number { font-size:2.65em; line-height:1; letter-spacing:-.05em; font-weight:900; margin:0 }
+.chapter-header .eyebrow { color:var(--sub) }
+.grid { display:grid; gap:var(--gap); grid-template-columns:repeat(2,minmax(0,1fr)) }
+.thirds { grid-template-columns:repeat(3,minmax(0,1fr)) }
+.card,.chart-box { background:var(--card); border:1px solid var(--line); padding:var(--pad); border-radius:5px }
+.callout { margin-top:var(--gap); background:var(--soft); border:none; border-left:4px solid var(--blue); border-radius:0 }
+.callout h4,.blue,.score { color:var(--blue) }
+.good { background:var(--sea); border-color:transparent }
+.good h4,.good li::marker,.positive b { color:var(--jade) }
+.warn { background:var(--sand); border-color:transparent }
+.warn h4,.warn li::marker,.negative b { color:var(--amber) }
+.field b { margin-right:.65em }
+blockquote { position:relative; margin:var(--gap) 0 0 2em; padding:.9em 1.25em; border-radius:12px; background:var(--soft) }
+blockquote::before { position:absolute; left:-.85em; top:1em; content:""; border-top:.8em solid var(--soft); border-left:1em solid transparent }
+.poles,.score-line { display:flex; align-items:baseline; justify-content:space-between; gap:.5em; font-weight:bold; line-height:1.45 }
+.poles span:last-child { text-align:right }
+.score { font:bold 1.35em Arial,sans-serif }
+.gauge { margin:.45em 0 .75em }
+.track { height:5px; background:var(--line); margin:.45em 0 .7em }
+.track div { height:100%; background:var(--blue) }
+.radar-card { display:grid; grid-template-columns:45% 1fr; gap:var(--gap); align-items:center; background:var(--soft); border:none }
+.radar-card svg { max-height:310px }
+.radar-card h4 { font:700 1.45em/1.45 var(--serif) }
+.domain ul { color:var(--sub); font-size:.92em }
+.factor,.topic,.meta-row { display:grid; grid-template-columns:31% 1fr; align-items:center; gap:var(--gap); border-bottom:1px solid var(--line); padding:.85em 0 }
+.factor .gauge { margin-bottom:0 }
+.factor h4 { margin-bottom:.25em; color:var(--blue) }
+.topic .track { margin-bottom:0 }
+.phase-row { border-left:2px solid var(--line); position:relative; margin-left:.45em; padding:0 0 1.1em 1.4em }
+.phase-row::before { content:""; position:absolute; left:calc(-.4em - 1px); top:.3em; width:.8em; height:.8em; border-radius:50%; background:var(--blue) }
+.phase-row h4 { margin-bottom:.25em }
+.phase-row h4 span { margin-right:1em; color:var(--blue) }
+.pattern,.loop-card,.bet-card,.talent-card { border-top:3px solid var(--ink) }
+.charts { grid-template-columns:2fr 1fr; align-items:end }
+.charts svg { margin-top:.5em }
+.spaced { margin-top:var(--gap) }
+.feature { font-size:1.9em; margin-bottom:.4em; line-height:1.45 }
+.north { color:var(--blue); font-weight:bold; margin-bottom:.65em }
+.bet-card { border-top-color:var(--blue) }
+.bet-card .serial { display:block; margin-bottom:.8em; color:var(--blue) }
+table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:.95em }
+th,td { text-align:left; vertical-align:top; padding:.78em; border-bottom:1px solid var(--line) }
+th { background:var(--soft); color:var(--blue) }
+th:first-child { width:21% }
+td:first-child { font-weight:bold }
+.jung th:nth-child(2) { width:20% }
+.weeks th:nth-child(2) { width:20% }
+.prompt { margin-top:var(--space); padding:calc(1.35 * var(--pad)); background:var(--soft); border:1px solid var(--blue) }
+.prompt p { white-space:pre-wrap; font-size:1.1em; line-height:1.9; margin-top:1em; user-select:all }
+.prompt h4 { margin:0 }
+.meta-row { grid-template-columns:18% 1fr; align-items:start }
+.meta-row dt { color:var(--sub); font-weight:bold }
+footer { border-top:2px solid var(--ink); padding-top:1em; margin-top:var(--space) }
+@media screen and (max-width:920px) {
+  :root { --gap:14px; --pad:17px }
+  .bar,main,nav { padding-inline:21px }
+  .bar .row { margin-left:auto }
+  nav { justify-content:flex-start; column-gap:1em }
+  .thirds,.stats { grid-template-columns:1fr 1fr }
+  .stats div:nth-child(3) { border-left:none }
+  .stats div:nth-child(n+3) { border-top:1px solid var(--line) }
+}
+@media screen and (max-width:700px) {
+  :root { --space:28px }
+  body { font-size:15px }
+  .bar,main,nav { padding-inline:14px }
+  .bar,.brand { gap:9px }
+  .brand { font-size:14px }
+  .logo { width:25px }
+  .badge { font-size:11px }
+  .bar .row { width:100%; gap:6px; font-size:13px }
+  .bar button { padding:.72em .6em }
+  .primary { flex:1 }
+  nav { font-size:12px; margin:10px auto 16px; gap:0 1em }
+  .grid,.identity,.factor,.topic,.radar-card { grid-template-columns:1fr; gap:14px }
+  .stamp { justify-self:start; padding:1em 1.45em }
+  .stamp strong { font-size:56px }
+  .stats { font-size:.92em }
+  .stats div { padding:.75em .6em }
+  .chapter { margin-top:50px }
+  .chapter-header .eyebrow { display:none }
+  .number { font-size:2.1em }
+  .feature { font-size:1.55em }
+  .charts svg { max-height:155px }
+  table,tbody,tr,td { display:block; width:100% }
+  thead { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden }
+  tr { padding:.75em 0; border-bottom:1px solid var(--line) }
+  td { padding:.28em 0; border:none; display:grid; grid-template-columns:26% 1fr; gap:8px }
+  td::before { content:attr(data-label); color:var(--blue); font-weight:bold }
+  .meta-row { grid-template-columns:1fr; gap:4px }
+}
+@page { size: A4 portrait; margin: 9mm 10mm 11mm 10mm; }
+@page {
+  @bottom-left { content:"AI KARTE REPORT　 /　 本人専用"; font:bold 7.5pt sans-serif; color:#4B5563; letter-spacing:.08em }
+  @bottom-right { content:counter(page) "　/　" counter(pages); font:bold 8pt Arial,sans-serif; color:#4B5563 }
+}
+@media print {
+  :root { --gap:2.2mm; --pad:2.2mm; --space:2.8mm }
+  html, body { background: #FFFFFF !important; color: #111827 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-size:7.6pt; line-height:1.36 }
+  main { max-width:none; padding:0 }
+  header,nav,button { display:none }
+  .chapter { margin:0; break-before:page; page-break-before:always }
+  .sheet { margin:2.5mm 0 0; break-before:auto; page-break-before:auto }
+  .chapter-header,h3,h4,.eyebrow { break-after:avoid; page-break-after:avoid }
+  .card, .chart-box, .loop-card, .phase-row, .bet-card, .week-row, .axis-card, .radar-card, .talent-card, tr,
+  .topic,.factor,.meta-row,blockquote,.prompt,li { break-inside:avoid; page-break-inside:avoid }
+  .cover { --space:4.5mm; border:0; border-top:4pt solid var(--ink); padding:2.5mm 0 0; font-size:9.3pt; line-height:1.62 }
+  .identity { margin:4mm 0 }
+  .stamp strong { font-size:44pt }
+  h1 { font-size:24pt }
+  h2 { font-size:15pt }
+  h3 { font-size:1.05em; margin:2.8mm 0 1.6mm }
+  h4 { margin-bottom:.25em }
+  p + p, ul, .note, .field { margin-top:.26em }
+  .headline { font-size:15.5pt; margin:.35em 0 }
+  .stats { font-size:8.6pt }
+  .stats div { padding:2.4mm 2.8mm }
+  .cover .callout { margin-top:4mm; padding:3.5mm }
+  .cover .field { margin-top:3.5mm }
+  .chapter-header { padding:.35em 0; margin-bottom:2.2mm }
+  .number { font-size:2.1em }
+  blockquote { margin-top:2mm; padding:2mm 3.5mm }
+  .radar-card { grid-template-columns:36% 1fr; padding:2.4mm }
+  .radar-card svg { max-height:38mm }
+  .domain ul { font-size:7.2pt }
+  .domain li + li { margin-top:.08em }
+  .score { font-size:1.15em }
+  .track { margin:.25em 0 .4em }
+  .gauge { margin:.2em 0 .35em }
+  .factor { padding:.42em 0; grid-template-columns:27% 1fr }
+  .topic { padding:.36em 0; grid-template-columns:28% 1fr }
+  .phase-row { padding-bottom:.42em }
+  .phase-row h4 { margin-bottom:.08em }
+  .jung th,.jung td,th,td { padding:.38em .5em; font-size:7.4pt }
+  .talent-card .field { margin-top:.2em }
+  .chapter.compact { --space:2.5mm; --gap:2mm; --pad:2mm; line-height:1.34; font-size:7.5pt }
+  .compact .field { margin-top:.2em }
+  .compact .topic { padding:.28em 0 }
+  .compact .phase-row { padding-bottom:.38em }
+  .compact li + li { margin-top:.08em }
+  #chapter-2 { --pad:1.7mm; --gap:1.6mm; --space:1.9mm; font-size:7.05pt; line-height:1.29 }
+  #chapter-2 .radar-card { padding:1.8mm }
+  #chapter-2 .radar-card svg { max-height:31mm }
+  #chapter-2 .domain ul { font-size:6.8pt }
+  #chapter-2 .topic { padding:.24em 0 }
+  #chapter-2 .sheet { margin-top:1.8mm }
+  #chapter-2 .spaced { margin-top:1.6mm }
+  #chapter-3 { break-before:page; page-break-before:always; font-size:7.0pt; line-height:1.28; --gap:1.6mm; --pad:1.7mm; --space:1.8mm }
+  #chapter-3 .factor { padding:.26em 0 }
+  #chapter-3 .jung th, #chapter-3 .jung td { padding:.28em .42em; font-size:6.9pt }
+  #chapter-3 .sheet { margin-top:1.8mm }
+  #chapter-3 .talent-card .field { margin-top:.14em }
+  #chapter-4 { font-size:7.35pt; line-height:1.32; --space:2.2mm; --gap:1.8mm; --pad:1.9mm }
+  #chapter-4 .chart-box { border:0; padding:0; margin-top:2mm }
+  #chapter-4 .topic { padding:.24em 0 }
+  .charts svg { max-height:24mm }
+  .chart-box p { margin-top:.2em }
+  #chapter-6 { font-size:8.1pt; line-height:1.42; --space:3.5mm; --gap:2.5mm; --pad:2.8mm }
+  .feature { font-size:1.65em; margin-bottom:.25em }
+  .north { margin-bottom:.35em }
+  #chapter-7 { font-size:8.8pt; line-height:1.5; --space:4mm; --pad:3.5mm }
+  .weeks th,.weeks td { padding:.55em .6em; font-size:8.3pt }
+  .prompt p { font-size:9.3pt; line-height:1.65; margin-top:.6em }
+  .meta-row { padding:.5em 0 }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+        <rect width="32" height="32" rx="7" fill="#D9381E"/>
+        <polyline points="3,16 8,16 12,7 17,25 21,12 24,16 29,16" stroke="#FFFFFF" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+      </svg>
+      AI KARTE REPORT <span class="badge">本人専用・詳細分析</span>
+    </div>
+    <div class="row">
+      <button id="theme" aria-pressed="false" aria-label="夜モード">夜に切替</button>
+      <button id="print" class="primary">PDFとして保存 / 印刷（A4最適化）</button>
+    </div>
+  </div>
+</header>
+<nav aria-label="章へ移動"></nav>
+<main></main>
+<script id="karute-report-data" type="application/json">__KARUTE_REPORT_JSON__</script>
+<script>
+"use strict";
+const {version, period, nextPeriod, report} = JSON.parse(document.getElementById("karute-report-data").textContent);
+const {profile, executiveSummary: summary, aiMbtiAnalysis: mbti, cognitionAndEmotion: cognition,
+  personalityAndTalents: personality, trajectory2026: historyData, failureLoopsAndManual: manual,
+  strategy2027: strategy, meta} = report;
+
+function el(tag, className, ...children) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  node.append(...children);
+  return node;
+}
+const div = (cls, ...children) => el("div", cls, ...children);
+const p = text => el("p", "", text);
+const heading = text => el("h3", "", text);
+const title = text => el("h4", "", text);
+const grid = (children, cls = "") => div("grid " + cls, ...children);
+const card = (cls, ...children) => el("article", "card " + cls, ...children);
+const list = items => el("ul", "", ...items.map(item => el("li", "", item)));
+const field = (key, value, cls = "") => el("p", "field " + cls, el("b", "", key), value);
+const serial = i => String(i + 1).padStart(2, "0");
+const numbered = (i, text) => el("h4", "", el("span", "serial", serial(i)), text);
+const pair = (a, items, b, others) => grid([
+  card("good", title(a), list(items)), card("warn", title(b), list(others))
+]);
+
+function table(cls, headers, rows) {
+  const head = el("tr", "", ...headers.map(label => el("th", "", label)));
+  const body = rows.map(row => el("tr", cls === "weeks" ? "week-row" : "",
+    ...row.map((text, i) => {
+      const cell = el("td", "", text);
+      cell.dataset.label = headers[i];
+      return cell;
+    })));
+  return el("table", cls, el("thead", "", head), el("tbody", "", ...body));
+}
+
+function svg(tag, attributes, text = "") {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+  if (text !== "") node.textContent = text;
+  return node;
+}
+
+function gauge(left, right, position, value) {
+  const line = svg("svg", {viewBox:"0 0 300 14", class:"gauge", "aria-hidden":true});
+  const x = 7 + position * 2.86;
+  line.append(svg("rect", {x:7, y:5, width:286, height:4, rx:2, fill:"var(--line)"}),
+    svg("rect", {x:Math.min(150, x), y:5, width:Math.abs(x - 150), height:4, fill:"var(--blue)"}));
+  for (const tick of [7, 78.5, 150, 221.5, 293]) {
+    line.append(svg("path", {d:"M" + tick + " 2v10", stroke:"var(--sub)", "stroke-width":.8}));
+  }
+  line.append(svg("circle", {cx:x, cy:7, r:6, fill:"var(--blue)", stroke:"var(--card)", "stroke-width":1.5}));
+  return div("", div("poles", el("span", "", left), el("b", "blue", value), el("span", "", right)), line);
+}
+
+function scoreLine(label, score, suffix = "") {
+  const bar = div("");
+  bar.style.width = score + "%";
+  return div("", div("score-line", el("span", "", label), el("span", "score", score + suffix)), div("track", bar));
+}
+
+function radar(items) {
+  const chart = svg("svg", {viewBox:"0 0 360 244", role:"img", "aria-label":"知能6領域の比較、各100点満点"});
+  function point(i, radius) {
+    const angle = Math.PI * i / 3;
+    return [180 + Math.sin(angle) * radius, 122 - Math.cos(angle) * radius];
+  }
+  for (const r of [20, 40, 60, 80, 100]) {
+    const points = items.map((_, i) => point(i, r)).join(" ");
+    chart.append(svg("polygon", {points, fill:"none", stroke:"var(--blue)", "stroke-opacity":.25}));
+  }
+  items.forEach(({label, score}, i) => {
+    const [x, y] = point(i, 100);
+    chart.append(svg("line", {x1:180, y1:122, x2:x, y2:y, stroke:"var(--blue)", "stroke-opacity":.25}));
+    const side = Math.sign(Math.round(x - 180));
+    const attrs = {x:x + side * 7, y:y + (side ? 5 : i === 0 ? -9 : 16),
+      "text-anchor":side === 0 ? "middle" : side > 0 ? "start" : "end",
+      fill:"var(--ink)", "font-size":13, "font-weight":"bold"};
+    const caption = label + " " + score;
+    if (side && caption.length > 7) Object.assign(attrs, {textLength:83, lengthAdjust:"spacingAndGlyphs"});
+    chart.append(svg("text", attrs, caption));
+  });
+  const points = items.map(({score}, i) => point(i, score));
+  chart.append(svg("polygon", {points:points.join(" "), fill:"var(--blue)", "fill-opacity":.17, stroke:"var(--blue)", "stroke-width":2}));
+  for (const [cx, cy] of points) chart.append(svg("circle", {cx, cy, r:3.8, fill:"var(--blue)"}));
+  return chart;
+}
+
+function histogram(data, labels, caption) {
+  const width = data.length === 24 ? 480 : 240;
+  const step = width / data.length;
+  const chart = svg("svg", {viewBox:"0 0 " + width + " 124", role:"img", "aria-label":caption});
+  for (const y of [18, 60, 102]) {
+    chart.append(svg("path", {d:"M0 " + y + "H" + width, stroke:"var(--line)"}));
+  }
+  data.forEach((v, i) => {
+    const height = .84 * v;
+    const fill = v === Math.max(...data) ? "var(--red)" : "var(--blue)";
+    const label = {x:(i + .5) * step, "text-anchor":"middle", "font-size":12};
+    const bar = svg("rect", {x:(i + .16) * step, y:102 - height, width:step * .68, height, fill, rx:1});
+    bar.append(svg("title", {}, labels[i] + " / " + v));
+    chart.append(bar, svg("text", {...label, y:97 - height, fill, "font-weight":"bold"}, v),
+      svg("text", {...label, y:119, fill:"var(--sub)"}, labels[i]));
+  });
+  return el("figure", "", el("figcaption", "eyebrow", caption), chart);
+}
+
+const main = document.querySelector("main");
+function chapter(n, short, name, english, compact = false) {
+  const index = serial(n - 1);
+  const link = el("a", "", el("b", "", index), short);
+  const section = el("section", compact ? "chapter compact" : "chapter");
+  section.id = "chapter-" + n;
+  link.href = "#" + section.id;
+  document.querySelector("nav").append(link);
+  const number = div("number", index);
+  number.setAttribute("aria-label", "第" + n + "章");
+  section.append(div("chapter-header", number, el("h2", "", name), div("eyebrow", english)));
+  main.append(section);
+  return section;
+}
+
+const stats = [["思考タイプ", profile.mindType], ["エニアグラム", profile.enneagram],
+  ["行動推定IQ", profile.iqBand], ["補正済EQ", profile.eqBand]];
+main.append(el("section", "cover",
+  div("cover-line", div("", profile.displayName + " さんのAIカルテ"), div("eyebrow", period + " → " + nextPeriod)),
+  div("identity",
+    div("stamp", el("span", "", "対AI MBTI"), el("strong", "", mbti.code)),
+    div("", el("h1", "", mbti.name), title(profile.title), p(profile.essence))),
+  el("dl", "stats", ...stats.map(([key, value]) => div("", el("dt", "", key), el("dd", "", value)))),
+  div("note", profile.iqEqNote),
+  div("summary", div("eyebrow", "EXECUTIVE SUMMARY　/　総合所見"),
+    el("h2", "headline", summary.headline), p(summary.overview)),
+  card("callout", title("希少な3つの職能の交差点"), p(summary.rareIntersection)),
+  field("相性のよいパートナー", profile.bestPartner, "blue")));
+
+const ai = chapter(1, "対AI MBTI", "対AI MBTI 深層プロファイル", "COLLABORATION", true);
+ai.append(p(mbti.archetypeThesis),
+  el("blockquote", "", el("b", "blue", "AIから見たあなた　"), mbti.quoteFromAi),
+  heading("4軸のバランス"),
+  grid(mbti.axes.map(axis => card("axis-card",
+    div("serial", axis.key),
+    gauge(axis.leftCode + " " + axis.leftLabel + " " + axis.scoreLeft + "%",
+      axis.rightLabel + " " + axis.rightCode + " " + Number((100 - axis.scoreLeft).toFixed(6)) + "%",
+      100 - axis.scoreLeft, ""),
+    p(axis.deepAnalysis), field("勝ち筋", axis.winningPattern, "positive"),
+    field("落とし穴", axis.failurePattern, "negative")))),
+  heading("AIの役割分担と頼み方"),
+  table("roles", ["役割", "推奨する特性", "指示の出し方"],
+    mbti.optimalAiArchitecture.map(a => [a.role, a.recommendedTrait, a.howToPrompt])),
+  heading("協働で見落としやすいこと"), list(mbti.collaborationBlindspots));
+
+const cog = chapter(2, "知能とEQ", "知能構造と感情の動き", "COGNITION & EQ");
+const eq = cognition.eqDynamics;
+cog.append(card("radar-card", radar(cognition.radar6), div("", title("6領域から見た思考の特徴"),
+    p(cognition.cognitiveStyleSummary), div("note", "各領域の行動傾向を100点満点で表示"))),
+  heading("6つの領域と観察された行動"),
+  grid(cognition.radar6.map(item => card("domain", scoreLine(item.label, item.score),
+    p(item.deepDive), list(item.observedBehaviors)))),
+  div("sheet", heading("感情とEQをどう読み解くか"),
+    card("callout", title("会話の偏りをどう補正したか"), p(eq.biasCorrectionDetail)),
+    ...eq.dimensions.map(d => div("topic", scoreLine(d.label, d.score), p(d.detail))),
+    div("spaced", pair("集中が深まるきっかけ", eq.flowTriggers, "摩擦が生じるきっかけ", eq.frictionTriggers))));
+
+const pers = chapter(3, "性格と才能", "性格構造・才能・人間関係", "PERSONALITY");
+const ennea = personality.enneagramDynamics;
+const rel = personality.relationshipManual;
+pers.append(heading("Big Five の5軸　左 0 ｜ 右 100"),
+  ...personality.bigFiveSliders.map(f => div("factor",
+    gauge(f.leftLabel, f.rightLabel, f.value, f.value), div("", title(f.splitNote), p(f.deepDive)))),
+  div("sheet", heading("ユングの4機能と行動への表れ方"),
+    table("jung", ["位置", "心理機能", "行動への表れ方"],
+      personality.jungFunctions.map(f => [f.slot, f.code + " " + f.name, f.manifestation])),
+    heading("エニアグラム　" + ennea.type),
+    grid([card("", title("核の欲求"), p(ennea.coreDrive)), card("good", title("好調なとき"), p(ennea.growthDirection)),
+      card("warn", title("詰まったとき"), p(ennea.stressDirection))], "thirds"),
+    heading("6つの資質と使いすぎの罠"),
+    grid(personality.topTalents.map((t, i) => card("talent-card", numbered(i, t.name),
+      field("強み", t.strength, "positive"), field("使いすぎ", t.overuseTrap, "negative"))), "thirds"),
+    heading("人間関係の取扱説明書"),
+    grid([field("仕事の相手", rel.workPartners), field("私生活の相手", rel.personalPartners),
+      field("摩擦が生じる相手", rel.frictionPartners), field("周囲からの見え方", rel.externalPerception)])));
+
+const trajectory = chapter(4, "軌跡とリズム", period + "年の軌跡と隠れたクセ", "ACTIVITY", true);
+const rhythm = historyData.rhythmAnalysis;
+trajectory.append(
+  heading("テーマ別の活動比率"),
+  ...historyData.themePortfolio.map(t => div("topic", scoreLine(t.label, t.share, "%"), p(t.analysis))),
+  heading("転機をたどる"),
+  ...historyData.timelinePhases.map(t => div("phase-row", el("h4", "", el("span", "", t.period), t.title), p(t.analysis))),
+  heading("うまくいく条件と詰まる条件"),
+  grid(historyData.hiddenPatterns.map(t => card("pattern", title(t.title),
+    field("うまくいく", t.goodCondition, "positive"), field("詰まる", t.stallCondition, "negative"),
+    field("なぜ起こるか", t.mechanism)))),
+  div("chart-box spaced", grid([
+    histogram(rhythm.hourlyActivity, Array.from({length:24}, (_, i) => i), "時刻別の活動量（時）"),
+    histogram(rhythm.weekdayActivity, Array.from("月火水木金土日"), "曜日別の活動量")
+  ], "charts"), field("活動リズムと集中のピーク", rhythm.peakWindow, "blue"), p(rhythm.chronotypeInsight)));
+
+const loops = chapter(5, "つまずき", "4つのつまずきと環境の整え方", "PATTERNS", true);
+loops.append(grid(manual.failureLoops.map((l, i) => card("loop-card", numbered(i, l.title),
+    field("きっかけ", l.trigger), field("連鎖", l.chain), field("代償", l.cost, "negative"),
+    field("断ち切る方法", l.countermeasure, "positive")))),
+  heading("力を出しやすい環境"),
+  pair("力が伸びる環境", manual.thriveEnvironments, "消耗する環境", manual.drainEnvironments),
+  heading("習慣を変える3つの手順"),
+  grid(manual.habitPatches.map((h, i) => card("", numbered(i, h.title), field("いつ", h.when),
+    field("手順", h.protocol), field("期待できる変化", h.expectedEffect, "positive"))), "thirds"));
+
+const plan = chapter(6, "戦略と委譲", nextPeriod + "年の戦略と3つの賭け", "STRATEGY");
+const matrix = strategy.delegationMatrix;
+plan.append(div("feature", strategy.theme), div("north", "目指す姿　" + strategy.northStar),
+  p(strategy.strategicThesis), heading("3つの賭けを小さく試す"),
+  grid(strategy.threeBets.map((b, i) => card("bet-card", div("serial", "BET " + serial(i)),
+    title(b.title), field("あなたに合う理由", b.whyYou), field("最小の実験", b.mvpExperiment, "blue"),
+    field("継続の判断基準", b.reviewCriteria, "positive"))), "thirds"),
+  heading("AIへの委譲マトリクス"),
+  grid([card("", title("AIに丸投げ"), list(matrix.delegateToAi)),
+    card("good", title("人間が握る"), list(matrix.keepHuman)),
+    card("warn", title("やめること"), list(matrix.stopDoing))], "thirds"));
+
+const action = chapter(7, "最初の30日", "最初の30日と明日の一歩", "ACTION PLAN");
+const copy = el("button", "primary", "プロンプトをコピー");
+const promptText = p(strategy.tomorrowFirstPrompt);
+copy.setAttribute("aria-live", "polite");
+action.append(heading("4週間のロードマップ"),
+  table("weeks", ["期間", "取り組むこと", "成果物", "達成の目安"],
+    strategy.first30Days.map(w => [w.week, w.focus, w.deliverable, w.checkCriteria])),
+  div("prompt", div("row", title("明日、最初にAIへ投げる言葉"), copy), promptText),
+  heading("分析の前提と読み方"),
+  el("dl", "", ...[["作成日", meta.generatedAt], ["分析に使った資料", meta.sourcesSummary],
+    ["偏りへの配慮", meta.biasNote], ["留意点", meta.disclaimer]].map(([key, value]) =>
+      div("meta-row", el("dt", "", key), el("dd", "", value)))),
+  el("footer", "row", div("eyebrow", "AI KARTE REPORT　/　v" + version), div("badge", "本人専用・詳細分析")));
+
+copy.addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(strategy.tomorrowFirstPrompt);
+    copy.textContent = "コピーしました";
+  } catch {
+    const selection = window.getSelection();
+    selection.selectAllChildren(promptText);
+    copy.textContent = document.execCommand("copy") ? "コピーしました" : "選択した文章をコピーしてください";
+  }
+});
+document.getElementById("theme").addEventListener("click", event => {
+  const dark = document.documentElement.classList.toggle("night");
+  event.currentTarget.setAttribute("aria-pressed", String(dark));
+  event.currentTarget.textContent = dark ? "紙に切替" : "夜に切替";
+});
+document.getElementById("print").addEventListener("click", () => window.print());
+</script>
+</body>
+</html>

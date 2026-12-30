@@ -21,9 +21,11 @@ except (ImportError, OSError):
 
 
 SIZE = 1080
+ENTRANCE = 0.45
+SEGMENT_WIDTH = 188
 PAPER, WHITE, LINE = "#F7F6F2", "#FFFFFF", "#D9D5CC"
 INK, MUTED = "#111827", "#4B5563"
-RED, BLUE, JADE, AMBER = "#D9381E", "#0F52BA", "#0D9488", "#B45309"
+RED, BLUE, JADE, AMBER = "#D9381E", "#0F52BA", "#087A6C", "#B45309"
 FALLBACK = "HTML内蔵の動画保存ボタンからダウンロードできます"
 FONT_PAIRS = [
     ("C:/Windows/Fonts/BIZ-UDGothicB.ttc", "C:/Windows/Fonts/BIZ-UDGothicR.ttc"),
@@ -99,19 +101,18 @@ class Typography:
     def text(self, draw, box, value, size, color=INK, *, lines=1, align="left", bold=True):
         x, y, width, height = box
         value = self.clean(value, bold)
-        minimum = max(16, round(size * .73))
         for px in range(size, 0, -1):
             font = self.font(px, bold)
             rows = wrap(draw, value, font, width, lines)
-            if px > minimum and rows[-1].endswith("…") and not value.endswith("…"):
-                continue
-            if len(rows) > 1 and px > round(size * .85) and draw.textlength(rows[-1], font) < width * .3:
+            if not rows:
                 continue
             bounds = [draw.textbbox((0, 0), row, font=font) for row in rows]
             step = max(round(px * 1.25), max(b[3] for b in bounds) - min(b[1] for b in bounds))
             block = (len(rows) - 1) * step + bounds[-1][3] - bounds[0][1]
             if block <= height:
                 break
+        else:
+            raise ValueError("文字列が描画領域に収まりません")
         top = y + (height - block) // 2 - bounds[0][1]
         for i, (row, (left, _, right, _)) in enumerate(zip(rows, bounds)):
             extra = width - (right - left)
@@ -129,17 +130,25 @@ def wrap(draw, text, font, width, limit):
         if fits(text):
             rows.append(text)
             break
-        suffix = "…" if i == limit - 1 else ""
+        if i == limit - 1:
+            return []
         low, high = 0, len(text)
         while low < high:
             mid = (low + high + 1) // 2
-            if fits(text[:mid] + suffix):
+            if fits(text[:mid]):
                 low = mid
             else:
                 high = mid - 1
-        if not suffix and low > 1 and (text[low] in "。、」』）！？．，" or text[low - 1] in "「『（"):
+        if not low:
+            return []
+        if low > 1 and (text[low] in "。、」』）！？．，" or text[low - 1] in "「『（"):
             low -= 1
-        rows.append(text[:low].rstrip() + suffix)
+        if fits(text[low:]) and draw.textlength(text[low:], font) < width * .55:
+            split = max(text.rfind(mark, low // 2, low) for mark in "、。・ ")
+            cut = split + 1 if split >= 0 else (len(text) + 1) // 2
+            if cut <= low and fits(text[cut:]):
+                low = cut
+        rows.append(text[:low].rstrip())
         text = text[low:].lstrip()
     return rows
 
@@ -153,15 +162,14 @@ def base_image(data, text):
     d.rounded_rectangle((48, 60, 85, 97), 6, RED)
     d.line([(52, 80), (60, 80), (65, 68), (71, 89), (75, 79), (82, 79)], WHITE, width=3)
     text(d, (102, 55, 666, 48), f"AI KARTE  {data['period']}→{data['nextPeriod']}", 34)
-    if data["publicSafe"]:
-        d.rounded_rectangle((799, 53, 1032, 105), 6, outline=RED, width=3)
-        text(d, (802, 53, 227, 52), "PUBLIC SAFE", 31, RED, align="center")
+    d.rounded_rectangle((799, 53, 1032, 105), 6, outline=RED, width=3)
+    text(d, (802, 53, 227, 52), "PUBLIC SAFE", 31, RED, align="center")
     d.line((48, 987, 1032, 987), INK, 3)
     text(d, (48, 1000, 178, 52), "ai-karute", 33)
     d.line((233, 1010, 233, 1042), LINE, 3)
-    text(d, (256, 1000, 295, 52), data["profile"]["displayName"], 29)
-    tags = "  ".join("#" + s.lstrip("#") for s in data["xShare"]["hashtags"])
-    text(d, (570, 1000, 315, 52), tags, 29, BLUE, align="right")
+    text(d, (256, 1000, 295, 52), data["displayName"], 29, lines=2)
+    tag = data["xShare"]["hashtags"][0].lstrip("#＃")
+    text(d, (570, 1000, 315, 52), "#" + tag, 29, BLUE, lines=2, align="right")
     return base
 
 
@@ -172,37 +180,35 @@ def heading(d, text, title, caption):
     d.line((48, 271, 150, 271), RED, 7)
 
 
-def ease(t, delay=0, duration=.46):
-    return 1 - (1 - min(1, max(0, (t - delay) / duration))) ** 3
+def ease(t, delay=0):
+    return 1 - (1 - min(1, max(0, (t - delay) / (ENTRANCE - delay)))) ** 3
 
 
 def mbti(base, data, fonts):
     d, text = ImageDraw.Draw(base), fonts.text
-    profile, mbti = data["profile"], data["aiMbti"]
     text(d, (48, 126, 984, 77), "対AI MBTI", 64, align="center")
-    text(d, (80, 522, 920, 92), mbti["name"], 78, align="center")
-    text(d, (76, 624, 928, 52), profile["title"], 39, BLUE, align="center")
-    text(d, (60, 687, 960, 102), profile["essence"], 36, lines=2, align="center", bold=False)
+    text(d, (80, 522, 920, 92), data["aiMbtiName"], 78, align="center")
+    text(d, (76, 624, 928, 52), data["title"], 39, BLUE, align="center")
+    text(d, (60, 687, 960, 102), data["catchcopy"], 36, lines=2, align="center", bold=False)
     for i, (label, key) in enumerate([("思考タイプ", "mindType"), ("推定 IQ", "iqBand"), ("推定 EQ", "eqBand")]):
         x = 48 + i * 334
         d.rounded_rectangle((x, 812, x + 316, 958), 14, WHITE, LINE, 2)
         text(d, (x + 8, 827, 300, 36), label, 26, MUTED, align="center")
-        text(d, (x + 10, 871, 296, 76), profile[key], 30, align="center", lines=2)
+        text(d, (x + 10, 871, 296, 76), data[key], 30, align="center", lines=2)
 
     stamp = Image.new("RGB", (888, 286), WHITE)
     s = ImageDraw.Draw(stamp)
     for inset, weight in [(0, 9), (16, 3)]:
         s.rectangle((inset, inset, 887 - inset, 285 - inset), outline=RED, width=weight)
-    for i, char in enumerate(mbti["code"]):
+    for i, char in enumerate(data["aiMbtiCode"]):
         mask = Image.new("L", (420, 440))
         ImageDraw.Draw(mask).text((210, 220), char, 255, fonts.font(320), anchor="mm", stroke_width=5)
         letter = mask.crop(mask.getbbox()).resize((176, 194), Image.Resampling.LANCZOS)
         stamp.paste(RED, (53 + i * 202, 46, 229 + i * 202, 240), letter)
 
     def animate(frame, t):
-        u = min(t / .48, 1) - 1
-        scale = 1 + .32 * (2.7 * u ** 3 + 1.7 * u ** 2)
-        tile = stamp if u == 0 else stamp.resize((round(888 * scale), round(286 * scale)), Image.Resampling.BILINEAR)
+        scale = .72 + .28 * ease(t)
+        tile = stamp if scale == 1 else stamp.resize((round(888 * scale), round(286 * scale)), Image.Resampling.BILINEAR)
         frame.paste(tile, (540 - tile.width // 2, 365 - tile.height // 2))
 
     return animate
@@ -212,13 +218,13 @@ def axes(base, data, fonts):
     d, text = ImageDraw.Draw(base), fonts.text
     heading(d, text, "対AIスタイル 4軸解析", "AI STYLE   /   指示・設計・検証・関心の広さ")
     bars = []
-    for i, (axis, meta) in enumerate(zip(data["aiMbti"]["axes"], types_catalog.AI_MBTI_AXES)):
+    for i, axis in enumerate(data["axes"]):
         y = 302 + i * 109
         score = axis["scoreLeft"]
         for side, share in [("left", score), ("right", 100 - score)]:
             primary = (side == "left") == (score >= 50)
             color = BLUE if primary else MUTED
-            label = meta[side] + "  " + axis[side + "Label"]
+            label = axis[side + "Code"] + "  " + axis[side + "Label"]
             if side == "left":
                 text(d, (48, y, 340, 48), label, 37, color)
                 text(d, (396, y, 116, 48), f"{share:g}%", 38, color, align="right")
@@ -231,12 +237,12 @@ def axes(base, data, fonts):
     d.polygon([(102, 775), (129, 748), (156, 775)], BLUE)
     d.polygon([(106, 776), (129, 753), (152, 776)], WHITE)
     text(d, (82, 792, 900, 41), "AIからの取扱本音メモ", 30, BLUE)
-    text(d, (82, 838, 916, 105), data["profile"]["quoteFromAi"], 34, lines=3)
+    text(d, (82, 838, 916, 105), data["quoteFromAi"], 37, lines=3)
 
     def animate(frame, t):
         draw = ImageDraw.Draw(frame)
         for i, (y, score) in enumerate(bars):
-            progress = ease(t, i * .065, .58)
+            progress = ease(t, i * .035)
             split = 48 + round(984 * score / 100)
             for x, end, color in [(48, split, BLUE if score >= 50 else "#A9B8CE"),
                                   (split, 1032, BLUE if score < 50 else "#A9B8CE")]:
@@ -252,15 +258,14 @@ def axes(base, data, fonts):
 
 def radar(base, data, fonts):
     d, text = ImageDraw.Draw(base), fonts.text
-    highlights = data["highlights2026"]
-    axes = data["cognitionRadar"]
-    heading(d, text, f"得意な知能 6軸レーダー ＆ {data['period']}テーマ", "COGNITION   /   思考の強みと関心の分布")
+    axes = data["radar6"]
+    heading(d, text, "得意な知能 6軸レーダー", "COGNITION   /   思考の強みと関心の分布")
     d.rounded_rectangle((48, 302, 632, 792), 16, WHITE, LINE, 2)
     d.rounded_rectangle((652, 302, 1032, 792), 16, WHITE, LINE, 2)
     vectors = [(math.sin(i * math.pi / 3), -math.cos(i * math.pi / 3)) for i in range(6)]
 
     def points(factors):
-        return [(340 + round(151 * x * f), 547 + round(151 * y * f))
+        return [(340 + round(139 * x * f), 547 + round(139 * y * f))
                 for (x, y), f in zip(vectors, factors)]
 
     for ring in range(1, 6):
@@ -269,30 +274,32 @@ def radar(base, data, fonts):
         d.line(((340, 547), vertex), LINE, 2)
     positions = [(340, 351), (550, 462), (550, 632), (340, 741), (130, 632), (130, 462)]
     for axis, (x, y) in zip(axes, positions):
-        text(d, (x - 72, y - 30, 144, 32), axis["label"], 26, align="center")
-        text(d, (x - 72, y + 5, 144, 35), f"{axis['score']:g}", 31, BLUE, align="center")
-    text(d, (681, 326, 318, 49), "上位テーマ", 34)
-    themes = sorted(highlights["themes"], key=lambda item: -item["share"])[:4]
+        text(d, (x - 72, y - 39, 144, 46), axis["label"], 26, lines=2, align="center")
+        text(d, (x - 72, y + 8, 144, 35), f"{axis['score']:g}", 31, BLUE, align="center")
+    text(d, (681, 326, 318, 49), f"{data['period']} 上位テーマ", 34, lines=2)
+    themes = sorted(data["topThemes"], key=lambda item: -item["share"])[:4]
     for i, theme in enumerate(themes):
         y = 393 + i * (372 // len(themes))
         text(d, (680, y, 248, 54), theme["label"], 27, lines=2)
         text(d, (930, y, 80, 54), f"{theme['share']:g}%", 30, JADE, align="right")
         d.rectangle((680, y + 60, 1006, y + 74), "#E1F1EE")
     d.rounded_rectangle((48, 816, 1032, 961), 16, INK)
-    text(d, (78, 839, 715, 34), "ピーク時間帯", 26, "#96E6D9")
-    text(d, (78, 878, 715, 69), highlights["peakWindow"], 33, WHITE, lines=2)
-    for h, value in enumerate(highlights["hourlyActivity"]):
-        x = 812 + h * 8
-        d.rectangle((x, 929 - round(.86 * value), x + 5, 930), "#96E6D9" if value >= 75 else WHITE)
+    text(d, (78, 833, 584, 34), "ピーク時間帯", 26, "#96E6D9")
+    text(d, (78, 872, 584, 73), data["peakWindow"], 34, WHITE, lines=2)
+    for h, value in enumerate(data["hourlyActivity"]):
+        x = 690 + h * 13
+        d.rectangle((x, 909 - round(.76 * value), x + 8, 910), "#96E6D9" if value >= 75 else WHITE)
+    for h in (0, 6, 12, 18, 23):
+        text(d, (675 + h * 13, 920, 40, 24), f"{h:02d}", 20, WHITE, align="center")
 
     def animate(frame, t):
         draw = ImageDraw.Draw(frame, "RGBA")
-        polygon = points([a["score"] * ease(t, 0, .65) / 100 for a in axes])
+        polygon = points([a["score"] * ease(t) / 100 for a in axes])
         draw.polygon(polygon, fill=(15, 82, 186, 55), outline=BLUE, width=5)
         for x, y in polygon:
             draw.ellipse((x - 8, y - 8, x + 8, y + 8), BLUE, WHITE, 2)
         for i, theme in enumerate(themes):
-            width = round(327 * theme["share"] / 100 * ease(t, i * .065))
+            width = round(327 * theme["share"] / 100 * ease(t, i * .035))
             y = 453 + i * (372 // len(themes))
             if width:
                 draw.rectangle((680, y, 679 + width, y + 14), JADE)
@@ -303,9 +310,10 @@ def radar(base, data, fonts):
 def stagger(tiles):
     def animate(frame, t):
         for i, (tile, x, y) in enumerate(tiles):
-            progress = ease(t, i * .065, .37)
+            progress = ease(t, i * .03)
             if progress:
-                frame.paste(tile, (x, y + round(16 * (1 - progress))))
+                mask = Image.new("L", tile.size, round(255 * progress)) if progress < 1 else None
+                frame.paste(tile, (x, y + round(18 * (1 - progress))), mask)
 
     return animate
 
@@ -314,91 +322,100 @@ def strengths(base, data, fonts):
     d, text = ImageDraw.Draw(base), fonts.text
     heading(d, text, "武器になる強み vs 裏返しの急所", "STRENGTHS   /   TRAPS")
     tiles = []
-    for row in range(3):
-        for col, (key, color, label) in enumerate([("strengths", JADE, "強み"), ("traps", AMBER, "急所")]):
-            item = data["strengthsAndTraps"][key][row]
-            tile = Image.new("RGB", (480, 207), WHITE)
+    for col, (key, color, label) in enumerate([("topStrengths", JADE, "強み"), ("topTraps", AMBER, "急所")]):
+        for row, item in enumerate(data[key]):
+            tile = Image.new("RGB", (480, 322), WHITE)
             draw = ImageDraw.Draw(tile)
-            draw.rectangle((0, 0, 479, 206), outline=LINE, width=2)
-            draw.rectangle((0, 0, 479, 7), color)
-            text(draw, (23, 20, 428, 33), f"{label}   /   0{row + 1}", 24, color)
-            text(draw, (23, 58, 434, 48), item["title"], 34)
-            text(draw, (23, 112, 434, 78), item["detail"], 25, MUTED, lines=3, bold=False)
-            tiles.append((tile, 48 + col * 504, 299 + row * 227))
+            draw.rectangle((0, 0, 479, 321), outline=LINE, width=2)
+            draw.rectangle((0, 0, 479, 8), color)
+            draw.rounded_rectangle((25, 30, 95, 69), 6, color)
+            text(draw, (25, 30, 71, 40), label, 24, WHITE, align="center")
+            text(draw, (368, 30, 86, 40), f"0{row + 1}", 32, color, align="right")
+            text(draw, (25, 78, 430, 88), item["title"], 38, lines=2)
+            text(draw, (25, 168, 430, 136), item["detail"], 28, lines=4, bold=False)
+            tiles.append((tile, 48 + col * 504, 297 + row * 342))
     return stagger(tiles)
 
 
 def strategy(base, data, fonts):
     d, text = ImageDraw.Draw(base), fonts.text
-    plan = data["plan2027"]
     heading(d, text, f"{data['nextPeriod']}の勝負手 ＆ AI委譲宣言", "STRATEGY   /   次の一年に賭けること")
-    d.rounded_rectangle((48, 297, 1032, 448), 16, BLUE)
-    text(d, (78, 312, 924, 122), plan["theme"], 50, WHITE, lines=2, align="center")
+    d.rounded_rectangle((48, 294, 1032, 408), 14, BLUE)
+    text(d, (78, 301, 924, 100), data["plan2027Theme"], 49, WHITE, lines=2, align="center")
     tiles = []
-    for i, bet in enumerate(plan["bets"]):
-        tile = Image.new("RGB", (984, 96), WHITE)
+    for i, bet in enumerate(data["betsShort"]):
+        tile = Image.new("RGB", (984, 116), WHITE)
         draw = ImageDraw.Draw(tile)
-        draw.rectangle((0, 0, 6, 95), RED)
-        text(draw, (27, 10, 80, 74), f"0{i + 1}", 51, RED)
-        text(draw, (120, 9, 840, 39), bet["title"], 32)
-        text(draw, (120, 52, 840, 33), bet["action"], 24, MUTED, bold=False)
-        tiles.append((tile, 48, 470 + i * 112))
-    for col, (key, label, color) in enumerate([("delegateToAi", "AIに丸投げ", JADE), ("keepHuman", "人間が握る", INK)]):
-        tile = Image.new("RGB", (480, 148), color)
+        draw.rectangle((0, 0, 6, 115), RED)
+        text(draw, (27, 18, 80, 80), f"0{i + 1}", 53, RED)
+        text(draw, (116, 8, 848, 43), bet["title"], 35)
+        text(draw, (116, 51, 848, 59), bet["action"], 28, MUTED, lines=2, bold=False)
+        tiles.append((tile, 48, 426 + i * 128))
+    for col, (key, label, color) in enumerate([("delegateShort", "AIに丸投げ", JADE), ("keepHumanShort", "人間が握る", INK)]):
+        tile = Image.new("RGB", (480, 154), color)
         draw = ImageDraw.Draw(tile)
-        text(draw, (23, 14, 434, 44), label, 32, WHITE)
-        text(draw, (23, 62, 434, 70), plan[key][0], 27, WHITE, lines=2)
-        tiles.append((tile, 48 + col * 504, 814))
+        text(draw, (23, 12, 434, 40), label, 33, WHITE)
+        text(draw, (23, 57, 434, 86), data[key], 28, WHITE, lines=3)
+        tiles.append((tile, 48 + col * 504, 808))
     return stagger(tiles)
 
 
 SCENES = [("mbti", mbti), ("axes", axes), ("radar", radar), ("strengths", strengths), ("2027", strategy)]
 
 
-def write_frames(pipe, data, fps, directory, fonts):
+def write_frames(pipe, data, fps, scene_seconds, directory, fonts):
     cards = directory / "cards"
     cards.mkdir()
     template = base_image(data, fonts.text)
-    preview = Image.new("RGB", (1600, 1100), LINE)
+    preview = Image.new("RGB", (1600, 1100), "#DFE3E7")
+    red = bytes.fromhex(RED[1:]) * SEGMENT_WIDTH
+    frames_per_scene = max(1, fps * scene_seconds)
     for index, (slug, build) in enumerate(SCENES):
+        count = round((index + 1) * frames_per_scene) - round(index * frames_per_scene)
         base = template.copy()
         draw = ImageDraw.Draw(base)
         fonts.text(draw, (902, 1000, 130, 52), f"{index + 1:02d}/05", 35, align="right")
         for j in range(5):
             x = 48 + 199 * j
-            draw.rectangle((x, 24, x + 187, 33), RED if j < index else LINE)
+            draw.rectangle((x, 24, x + SEGMENT_WIDTH - 1, 33), RED if j < index else LINE)
         animate = build(base, data, fonts)
         final = base.copy()
-        animate(final, 1.5)
-        for n in range(2 * fps):
+        animate(final, ENTRANCE)
+        x = 48 + 199 * index
+        hold = bytearray(final.tobytes())
+        for n in range(count):
             t = n / fps
-            if t < .8:
+            if t < ENTRANCE and n < count - 1:
                 frame = base.copy()
                 animate(frame, t)
+                pixels = bytearray(frame.tobytes())
             else:
-                frame = final
-            x = 48 + 199 * index
-            end = x + math.ceil(188 * (n + 1) / (2 * fps)) - 1
-            ImageDraw.Draw(frame).rectangle((x, 24, end, 33), RED)
-            pipe.write(frame.tobytes())
-            if n == 3 * fps // 2:
-                frame.save(cards / f"card-{index + 1:02d}-{slug}.png", compress_level=2)
-                px = 20 + (index % 3) * 525 + (262 if index >= 3 else 0)
-                preview.paste(frame.resize((510, 510), Image.Resampling.LANCZOS),
-                              (px, 30 + (index // 3) * 530))
+                pixels = hold
+            strip = red[:3 * math.ceil(SEGMENT_WIDTH * (n + 1) / count)]
+            for y in range(24, 34):
+                offset = 3 * (y * SIZE + x)
+                pixels[offset:offset + len(strip)] = strip
+            pipe.write(pixels)
+
+        ImageDraw.Draw(final).rectangle((x, 24, x + SEGMENT_WIDTH - 1, 33), RED)
+        final.save(cards / f"card-{index + 1:02d}-{slug}.png", compress_level=2)
+        px = 26 + (index % 3) * 522 + (261 if index >= 3 else 0)
+        py = 35 + (index // 3) * 526
+        ImageDraw.Draw(preview).rectangle((px + 4, py + 5, px + 507, py + 508), "#C9CFD5")
+        preview.paste(final.resize((504, 504), Image.Resampling.LANCZOS), (px, py))
     preview.save(directory / "preview-grid.png", compress_level=2)
 
 
-def render(data, out, name, fps, ffmpeg, fonts):
+def render(data, out, name, fps, scene_seconds, ffmpeg, fonts):
     out.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=out) as temp:
         stage = Path(temp)
         movie = stage / name
         cmd = [ffmpeg, "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24",
                "-s", f"{SIZE}x{SIZE}", "-r", str(fps), "-i", "-", "-an", "-c:v", "libx264",
-               "-preset", "fast", "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(movie)]
+               "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(movie)]
         with subprocess.Popen(cmd, stdin=subprocess.PIPE) as proc:
-            write_frames(proc.stdin, data, fps, stage, fonts)
+            write_frames(proc.stdin, data, fps, scene_seconds, stage, fonts)
         if proc.returncode or not movie.stat().st_size:
             raise OSError(f"ffmpeg が終了コード {proc.returncode} で停止しました")
         (out / "cards").mkdir(exist_ok=True)
@@ -422,27 +439,36 @@ def find_ffmpeg():
     return None
 
 
+class VideoParser(argparse.ArgumentParser):
+    def error(self, message):
+        raise ValueError(message)
+
+
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="AIカルテの10秒動画とPNGカードを作成します。")
+    parser = VideoParser(description="AIカルテの19秒動画とPNGカードを作成します。", allow_abbrev=False)
     parser.add_argument("data", type=Path)
     parser.add_argument("--out-dir", required=True, type=Path)
-    parser.add_argument("--fps", type=int, default=30)
+    parser.add_argument("--fps", type=int, default=30, help="毎秒のフレーム数（1〜120、既定30）")
+    parser.add_argument("--scene-seconds", type=float, default=3.8, help="1シーンの秒数（最大15、既定3.8）")
     parser.add_argument("--mp4-name")
     parser.add_argument("--require-video", action="store_true")
-    args = parser.parse_args(argv)
     try:
+        args = parser.parse_args(argv)
+        if not 1 <= args.fps <= 120:
+            raise ValueError("--fps には1〜120の整数を指定してください")
+        if not 0 < args.scene_seconds <= 15:
+            raise ValueError("--scene-seconds には0より大きく15以下の秒数を指定してください")
         data = json.loads(args.data.read_text(encoding="utf-8-sig"))
         errors = types_catalog.validate_karute_data(data)
-        if not errors and data["publicSafe"]:
-            errors.extend(types_catalog.check_public_safety(data))
         if errors:
             raise ValueError("\n".join(errors))
-        name = args.mp4_name or f"ai-karute-{data['period']}-x.mp4"
+        public = dict(data["publicShare"], period=data["period"], nextPeriod=data["nextPeriod"])
+        if types_catalog.check_public_safety(public):
+            raise ValueError("公開用データに非公開情報が含まれています")
+        name = args.mp4_name if args.mp4_name is not None else f"ai-karute-{public['period']}-x.mp4"
         if re.search(r'[<>:"/\\|?*\x00-\x1f]', name) or Path(name).suffix.lower() != ".mp4":
             raise ValueError("MP4ファイル名が不正です")
-        if args.fps <= 0:
-            raise ValueError("--fps には正の整数を指定してください")
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError, RecursionError) as exc:
         print(exc, file=sys.stderr)
         return 1
 
@@ -458,7 +484,7 @@ def main(argv=None):
         return int(args.require_video)
 
     try:
-        render(data, args.out_dir.resolve(), name, args.fps, ffmpeg, fonts)
+        render(public, args.out_dir.resolve(), name, args.fps, args.scene_seconds, ffmpeg, fonts)
     except (OSError, ValueError) as exc:
         print(f"動画の作成に失敗しました。{exc}。{FALLBACK}", file=sys.stderr)
         return 1

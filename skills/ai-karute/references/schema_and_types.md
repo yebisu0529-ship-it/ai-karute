@@ -1,55 +1,127 @@
-# KaruteData 1.0 と対AI MBTI
+# KaruteData 2.0 と対AI MBTI
 
-[types_catalog.py](../scripts/types_catalog.py) の `validate_karute_data` が構造と値を、`check_public_safety` が文字列の公開リスクを検査する。両方の戻り値が `[]` になるまで修正する。検査結果の原文は外に出さない。
+[types_catalog.py](../scripts/types_catalog.py) の `SCHEMA_VERSION = "2.0"` に対応。UTF-8 の JSON オブジェクトを作る。`validate_karute_data` は構造と値、`check_public_safety` は文字列中の公開リスクを検査する。どちらも問題がなければ `[]` を返す。
 
-## JSON の読み方
+## 表の読み方
 
-ルートはオブジェクト。下の各行が必須キーで、子のキーも `?` を付けたもの以外は必須。`名前(24)` は空白だけではない文字列で、前後の空白も含め Python の `len` で最大24文字。`数値` は **0以上100以下** の整数または小数で、真偽値は不可。`[3]` は要素数がちょうど3、`[2..5]` は2〜5。配列は文字列・数値と明記したもの以外、オブジェクトの配列。任意項目を省くときはキーごと省く。
+- 左列はオブジェクトのパス。右列はその直下のキーと値の条件。表にある全項目が必須で、末尾に `?` を付けた項目だけ省略可。表記の記号はキーに含めない。
+- `title(1..30)` は1〜30字、`title(1+)` は1字以上で上限なし。文字列は前後の空白を除いた Python の `len(value.strip())` で数える。空白だけの文字列は不可。
+- `axes[4]` はオブジェクト4件の配列。`items[2..4](16+)` は各16字以上の文字列を2〜4件。`score(数値)` は0〜100の整数または小数で、真偽値は不可。`[24](数値)` はその数値が24個。範囲の両端を含む。
+- `(タイプ)` は末尾の16コードのいずれか。型や長さの検査に加え、名称と軸記号を辞書に照合する。`share` の総和に検査条件はない。
 
-| キー | 値または子のキー |
+| パス | フィールド |
 | --- | --- |
-| `version` | 文字列 `"1.0"` |
-| `period` | 空白だけではない文字列、文字数上限なし。例 `"2026"` |
-| `nextPeriod` | 空白だけではない文字列、文字数上限なし。例 `"2027"` |
-| `publicSafe` | 真偽値。生成時の既定は `true`。JSON 内で省略不可 |
-| `profile` | displayName(24), title(32), essence(52), quoteFromAi(80), mindType(24), iqBand(20), eqBand(20), bestPartner(32), iqNote?(120) |
-| `aiMbti` | code（下表の16種）, name(28), summary(90), bestAiPartner(48), pitfallWithAi(80), axes[4], aiStack?[1..5] |
-| `cognitionRadar` | [6] 各要素は label(14), score 数値, detail?(72) |
-| `personalitySliders` | [5] 各要素は leftLabel(14), rightLabel(14), value 数値 |
-| `highlights2026` | themes[2..6], moments[2..6], hiddenPattern(120), hourlyActivity（数値の配列[24]）, peakWindow(48) |
-| `strengthsAndTraps` | strengths[3], traps[3], goodEnvironments（文字列[2..5]、各28字以内）, drainEnvironments（同条件）, avoidPeople?（文字列[1..4]、各36字以内） |
-| `plan2027` | theme(34), northStar(72), bets[3], delegateToAi, keepHuman, stopDoing, first30Days（この4項目はそれぞれ文字列[2..5]、各64字以内）, habitPatches[3] |
-| `xShare` | postText(420), hashtags（文字列[1..4]、各24字以内）, replyNote?(220) |
-| `meta` | generatedAt(32), sourcesSummary(120), biasNote(160), disclaimer(160) |
+| `$` | `version("2.0")`、`period(1..24)`、`nextPeriod(1..24)`、`report`、`publicShare` |
 
-| 配列 | 各オブジェクトのキー |
+対象期間と計画期間は文字列で指定する（例 `"2026"` と `"2027"`）。期間が変わっても `trajectory2026`、`strategy2027`、`plan2027Theme` のキー名は固定。ファイル名に使う期間には識別情報を含めない。
+
+## report — 本人専用HTMLとA4 PDF
+
+以下の左列は `report.` を省略。各見出しの下の表を合わせて9個の必須オブジェクトになる。第7章の計画は第6章と同じ `strategy2027` に格納する。
+
+### 表紙と総評
+
+| パス | フィールド |
 | --- | --- |
-| `aiMbti.axes` | key（下表の順）, leftLabel(12), rightLabel(12), scoreLeft 数値, note(72) |
-| `aiMbti.aiStack` | role(16), label(40) |
-| `highlights2026.themes` | label(24), share 数値 |
-| `highlights2026.moments` | period(16), title(30), summary(72) |
-| `strengthsAndTraps.strengths` と `strengthsAndTraps.traps` | title(20), detail(64) |
-| `plan2027.bets` | title(24), action(72) |
-| `plan2027.habitPatches` | title(26), detail(72) |
+| `profile` | `displayName(1+)`、`title(1+)`、`essence(1+)`、`mindType(1+)`、`enneagram(1+)`、`iqBand(1+)`、`eqBand(1+)`、`iqEqNote(1+)`、`bestPartner(1+)` |
+| `executiveSummary` | `headline(12+)`、`overview(200+)`、`rareIntersection(120+)` |
 
-`xShare.postText` に生URLを入れない。検査の正規表現は `https?://\S+`。リンクの案内は返信用に分ける。文字数上限はデータ形式の制約で、投稿できる長さを保証しない。
+### 第1章　対AI MBTI
 
-## 4軸をコードに変換する
+| パス | フィールド |
+| --- | --- |
+| `aiMbtiAnalysis` | `code(タイプ)`、`name(2..32)`、`archetypeThesis(150+)`、`quoteFromAi(16+)`、`axes[4]`、`optimalAiArchitecture[3..4]`、`collaborationBlindspots[2..4](16+)` |
+| `aiMbtiAnalysis.axes[]` | `key(軸)`、`leftCode(1..1)`、`rightCode(1..1)`、`leftLabel(1..12)`、`rightLabel(1..12)`、`scoreLeft(数値)`、`deepAnalysis(80+)`、`winningPattern(16+)`、`failurePattern(16+)` |
+| `aiMbtiAnalysis.optimalAiArchitecture[]` | `role(1+)`、`recommendedTrait(12+)`、`howToPrompt(16+)` |
 
-`AI_MBTI_AXES` の順で `scoreLeft` が **50以上なら左、50未満なら右** の記号を連結する。4文字と `aiMbti.code` の一致は必須。たとえば 78, 34, 82, 76 なら `DVAF`。50は同点時の処理で、観測がない場合の既定値には使わない。
+### 第2章　知能6領域とEQ
 
-| 順 | key | left | leftLabel | right | rightLabel | 観察する選択 |
-| --- | --- | --- | --- | --- | --- | --- |
-| 1 | drive | D | 総監督 | C | 伴走共創 | 担当とゴールを渡すか、対話でゴールを探すか |
-| 2 | spec | S | 仕様構造 | V | 直観試作 | 先に仕様を決めるか、試作品を見て決めるか |
-| 3 | verify | A | 懐疑監査 | T | 信頼加速 | 反証を求めるか、提案を採って次へ進むか |
-| 4 | scope | F | 多刀流 | M | 一点深化 | 複数の題材を横断するか、一つを掘るか |
+| パス | フィールド |
+| --- | --- |
+| `cognitionAndEmotion` | `cognitiveStyleSummary(100+)`、`radar6[6]`、`eqDynamics` |
+| `cognitionAndEmotion.radar6[]` | `label(1..18)`、`score(数値)`、`deepDive(90+)`、`observedBehaviors[2..3](10+)` |
+| `cognitionAndEmotion.eqDynamics` | `biasCorrectionDetail(90+)`、`dimensions[2..4]`、`flowTriggers[3..4](8+)`、`frictionTriggers[3..4](8+)` |
+| `cognitionAndEmotion.eqDynamics.dimensions[]` | `label(1+)`、`score(数値)`、`detail(24+)` |
 
-生成時はラベルも表に合わせる。サンプルと同じく各軸に `leftCode` と `rightCode` を添える場合は `left` と `right` の記号を使う。この2キーは検証の必須項目には含まれない。`AI_MBTI_TYPES[code]` から `name`、`summary`、`bestAiPartner`、`pitfallWithAi` を写す。辞書の `shortName` と `aiQuote` は必須項目ではない。本人特有の理由は各軸の `note` に書く。
+### 第3章　性格と才能
 
-## 16タイプ
+| パス | フィールド |
+| --- | --- |
+| `personalityAndTalents` | `bigFiveSliders[5]`、`jungFunctions[4]`、`enneagramDynamics`、`topTalents[6]`、`relationshipManual` |
+| `personalityAndTalents.bigFiveSliders[]` | `leftLabel(1..18)`、`rightLabel(1..18)`、`value(数値)`、`splitNote(6+)`、`deepDive(70+)` |
+| `personalityAndTalents.jungFunctions[]` | `slot(1+)`、`code(2..4)`、`name(1+)`、`manifestation(60+)` |
+| `personalityAndTalents.enneagramDynamics` | `type(1+)`、`coreDrive(1+)`、`growthDirection(1+)`、`stressDirection(1+)` |
+| `personalityAndTalents.topTalents[]` | `name(1+)`、`strength(16+)`、`overuseTrap(16+)` |
+| `personalityAndTalents.relationshipManual` | `workPartners(24+)`、`personalPartners(24+)`、`frictionPartners(24+)`、`externalPerception(24+)` |
 
-| code | name | summary | pitfallWithAi |
+### 第4章　軌跡と隠れクセ
+
+| パス | フィールド |
+| --- | --- |
+| `trajectory2026` | `themePortfolio[3..6]`、`timelinePhases[4..6]`、`hiddenPatterns[2..3]`、`rhythmAnalysis` |
+| `trajectory2026.themePortfolio[]` | `label(1+)`、`share(数値)`、`analysis(60+)` |
+| `trajectory2026.timelinePhases[]` | `period(1+)`、`title(1+)`、`analysis(80+)` |
+| `trajectory2026.hiddenPatterns[]` | `title(1+)`、`goodCondition(12+)`、`stallCondition(12+)`、`mechanism(90+)` |
+| `trajectory2026.rhythmAnalysis` | `hourlyActivity[24](数値)`、`weekdayActivity[7](数値)`、`peakWindow(1+)`、`chronotypeInsight(80+)` |
+
+時間は0〜23時、曜日は月〜日の順。それぞれ最多の枠を100とする相対値で記す。時刻不明時は該当配列をすべて0にし、`peakWindow` と解説に「時刻情報なし・判定保留」と制約を記す。発話量だけから集中力や成果は判定できない。
+
+### 第5章　つまずきと習慣
+
+| パス | フィールド |
+| --- | --- |
+| `failureLoopsAndManual` | `failureLoops[4]`、`thriveEnvironments[3..5](8+)`、`drainEnvironments[3..5](8+)`、`habitPatches[3]` |
+| `failureLoopsAndManual.failureLoops[]` | `title(1+)`、`trigger(12+)`、`chain(80+)`、`cost(12+)`、`countermeasure(16+)` |
+| `failureLoopsAndManual.habitPatches[]` | `title(1+)`、`when(1+)`、`protocol(70+)`、`expectedEffect(12+)` |
+
+### 第6章　勝負テーマと3つの賭け
+
+| パス | フィールド |
+| --- | --- |
+| `strategy2027` | `theme(8+)`、`northStar(16+)`、`strategicThesis(180+)`、`threeBets[3]`、`delegationMatrix`、`first30Days[4]`、`tomorrowFirstPrompt(30+)` |
+| `strategy2027.threeBets[]` | `title(1+)`、`whyYou(70+)`、`mvpExperiment(16+)`、`reviewCriteria(16+)` |
+| `strategy2027.delegationMatrix` | `delegateToAi[3..5](8+)`、`keepHuman[3..4](8+)`、`stopDoing[3..4](8+)` |
+
+### 第7章　最初の30日と分析前提
+
+| パス | フィールド |
+| --- | --- |
+| `strategy2027.first30Days[]` | `week(1+)`、`focus(1+)`、`deliverable(10+)`、`checkCriteria(10+)` |
+| `meta` | `generatedAt(1+)`、`sourcesSummary(1+)`、`biasNote(1+)`、`disclaimer(1+)` |
+
+`strategy2027.tomorrowFirstPrompt` は第1週の行動を始めるための完成した依頼文。`meta` には対象範囲、偏り、専門診断ではない旨を記す。本人専用でも生ログ、秘密、識別可能な出典は書かない。
+
+## publicShare — 公開用HTML、19秒動画、PNG、投稿案
+
+**ここからは未知キー禁止。** `publicShare` 本体、配列内の各オブジェクト、`xShare` に下表以外のキーを足せない。`publicSafe` は JSON の真偽値 `true` のみ。`aiMbtiCode` は `report.aiMbtiAnalysis.code` と一致させる。公開用の軸には分析文を入れない。
+
+| パス | フィールド |
+| --- | --- |
+| `publicShare` | `publicSafe(true)`、`displayName(1..24)`、`title(1..30)`、`catchcopy(1..38)`、`aiMbtiCode(タイプ)`、`aiMbtiName(1..24)`、`quoteFromAi(1..76)`、`mindType(1..22)`、`iqBand(1..20)`、`eqBand(1..20)`、`axes[4]`、`radar6[6]`、`topThemes[3..4]`、`peakWindow(1..38)`、`hourlyActivity[24](数値)`、`topStrengths[2]`、`topTraps[2]`、`plan2027Theme(1..30)`、`betsShort[3]`、`delegateShort(1..36)`、`keepHumanShort(1..36)`、`xShare` |
+| `publicShare.axes[]` | `key(軸)`、`leftCode(1..1)`、`rightCode(1..1)`、`leftLabel(1..12)`、`rightLabel(1..12)`、`scoreLeft(数値)` |
+| `publicShare.radar6[]` | `label(1..12)`、`score(数値)` |
+| `publicShare.topThemes[]` | `label(1..18)`、`share(数値)` |
+| `publicShare.topStrengths[]` | `title(1..18)`、`detail(1..54)` |
+| `publicShare.topTraps[]` | `title(1..18)`、`detail(1..54)` |
+| `publicShare.betsShort[]` | `title(1..20)`、`action(1..52)` |
+| `publicShare.xShare` | `postText(1..420)`、`hashtags[1..4](1..24)`、`replyNote?(1..220)` |
+
+`postText` は生URL禁止（検査パターンは `https?://\S+`）。`build.py` では期間と公開データ全体でHTTP・HTTPSの生URLを拒否する。420字はデータ上限で、Xの投稿可否は別途確認する。`replyNote` は任意の返信用メモ。`quoteFromAi` は印象を表す創作文にし、発言原文を引用しない。公開を避けたい推定値には「非公開」と書く。
+
+## 対AI MBTI の4軸
+
+`key(軸)` は表の順に固定。両方の `axes` で、`scoreLeft` が50以上なら左、50未満なら右の記号を順につなぐ。コードの推定には辞書の記号を使う。検証関数は `leftCode` などの文字列長を調べるため、表記の一致は作成者も確認する。
+
+| key | leftCode | leftLabel | rightCode | rightLabel |
+| --- | --- | --- | --- | --- |
+| drive | D | 総監督 | C | 伴走共創 |
+| spec | S | 仕様構造 | V | 直観試作 |
+| verify | A | 懐疑監査 | T | 信頼加速 |
+| scope | F | 多刀流 | M | 一点深化 |
+
+## 対AI MBTI 全16タイプ
+
+| コード | 名称 | 特徴 | AIと組むときの落とし穴 |
 | --- | --- | --- | --- |
 | DSAF | 多面統率の設計参謀 | 仕様を切り分けて複数のAIに並列実行させ、独立監査で仕上げる司令塔。 | 細部仕様と検品を同時並行しすぎて、自分の確認待ちがボトルネックになりやすい。 |
 | DSAM | 鉄壁の仕様アーキテクト | 一つの重要基盤に仕様と検査ゲートを敷き詰め、破綻しない成果物へ鍛え上げる。 | 完璧な設計図を練りすぎて、まず動かして確かめる一歩が遅れがち。 |
@@ -67,10 +139,3 @@
 | CVAM | 静かな職人プロデューサー | 1つの表現やプロダクトに寄り添い、AIと対話しながら納得いく質感まで検証を重ねる。 | こだわりを丁寧に抱え込みすぎて、外部に試作品を見せて反応を得るのが遅れやすい。 |
 | CVTF | 閃きの雑談クリエイター | 日常の思いつきを気軽にAIと膨らませ、ジャンルの垣根なく面白い種を量産する。 | 発想が楽しすぎてログの中に神アイデアが埋もれ、検証と実装に届きにくい。 |
 | CVTM | 共鳴型の旅する探究者 | 今の自分の関心やモヤモヤをAIと素直に言語化し、1つのテーマをじっくり育てていく。 | AIの優しい肯定に安心してしまい、外へ踏み出す具体的な一歩がぼやけやすい。 |
-
-## 内容の決め方
-
-- 年が変わってもキーは `highlights2026` と `plan2027` のまま。対象年と計画年を `period` と `nextPeriod` に入れる。テーマの `share` は各値を検査し、総和の制約はない。時間帯は0時から23時の順に相対値を入れ、発話の集中と仕事の成果を区別する。時刻不明なら全要素を0にし、`peakWindow` に「時刻情報なし・判定保留」と明記する。
-- 本人が自分で書いた判断だけを根拠にする。AIの回答や要約、記憶、貼付文、生成コード、自動指示は除く。依頼時の短い口調から対人関係やEQを決めず、誰にでも通じる褒め言葉は削る。`strengths[i]` と `traps[i]` は同じ選択が役立つ条件と裏目に出る条件を対にする。
-- `quoteFromAi` は今回の観察を一文にした創作。実際の発話は引用しない。推定IQ・EQの限界を `iqNote` に1行で添え、根拠不足の欄には「推定保留」を使う。件数カウンターは表示しない。`meta` にも個人名や出典パスは残さない。
-- 3つの賭けは試す行動と見直す基準を含め、習慣は実行のきっかけまで書く。「上位1%」は目指す水準を表す言葉に限り、実測順位には使わない。

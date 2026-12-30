@@ -6,7 +6,7 @@
   "plugins": [
     {
       "name": "ai-karute",
-      "description": "本人のAIへの依頼から、対AI MBTI、1年の振り返り、次の30日の行動を日本語のカルテと10秒動画にまとめます。",
+      "description": "本人のAI会話履歴から、全7章の本人専用分析レポート（HTML・A4 PDF）と、X公開用の19秒ショート動画・カード5枚を分離出力します。",
       "source": "./skills/ai-karute",
       "strict": false,
       "skills": [

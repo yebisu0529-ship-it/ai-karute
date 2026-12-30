@@ -4,7 +4,7 @@ import ipaddress
 import re
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
-SCHEMA_VERSION = "1.0"
+SCHEMA_VERSION = "2.0"
 
 AI_MBTI_AXES: List[Dict[str, str]] = [
     {"key": "drive", "left": "D", "leftLabel": "総監督", "right": "C", "rightLabel": "伴走共創"},
@@ -248,11 +248,21 @@ def _is_score(val: Any) -> bool:
     return isinstance(val, (int, float)) and not isinstance(val, bool) and 0 <= val <= 100
 
 
-def _check_len(errors: List[str], field: str, val: Any, max_len: int) -> None:
+def _check_str(
+    errors: List[str],
+    field: str,
+    val: Any,
+    min_len: int = 1,
+    max_len: Optional[int] = None,
+) -> None:
     if not _is_non_empty_str(val):
         errors.append(f"{field} must be a non-empty string")
-    elif len(val) > max_len:
-        errors.append(f"{field} length {len(val)} exceeds max {max_len}")
+        return
+    length = len(val.strip())
+    if length < min_len:
+        errors.append(f"{field} length {length} is below min {min_len}")
+    if max_len is not None and length > max_len:
+        errors.append(f"{field} length {length} exceeds max {max_len}")
 
 
 def _validate_dict_list(
@@ -279,19 +289,389 @@ def _validate_dict_list(
     return items
 
 
+def _validate_str_list(
+    errors: List[str],
+    field: str,
+    val: Any,
+    min_items: int,
+    max_items: int,
+    min_len: int = 1,
+    max_len: Optional[int] = None,
+) -> None:
+    if not isinstance(val, list) or not (min_items <= len(val) <= max_items):
+        errors.append(f"{field} must have {min_items}..{max_items} strings")
+        return
+    for idx, item in enumerate(val):
+        _check_str(errors, f"{field}[{idx}]", item, min_len=min_len, max_len=max_len)
+
+
 def _reject_unknown_keys(
     errors: List[str],
     field: str,
     obj: Dict[str, Any],
     allowed: Sequence[str],
-    strict: bool,
 ) -> None:
-    if not strict:
-        return
     allowed_set = set(allowed)
     for key in obj:
         if key not in allowed_set:
-            errors.append(f"unexpected key in publicSafe mode: {field}.{key}")
+            errors.append(f"unexpected key in publicShare: {field}.{key}")
+
+
+def _infer_code_from_axes(axes: List[Dict[str, Any]]) -> Optional[str]:
+    if len(axes) != 4:
+        return None
+    inferred = ""
+    for idx, meta_ax in enumerate(AI_MBTI_AXES):
+        score = axes[idx].get("scoreLeft")
+        if not _is_score(score):
+            return None
+        inferred += meta_ax["left"] if score >= 50 else meta_ax["right"]
+    return inferred
+
+
+def _validate_axes(
+    errors: List[str],
+    field: str,
+    axes_val: Any,
+    code: Any,
+    detailed: bool,
+) -> List[Dict[str, Any]]:
+    axes = _validate_dict_list(errors, field, axes_val, exact_len=4)
+    expected_keys = ["drive", "spec", "verify", "scope"]
+    for idx, ax in enumerate(axes):
+        if not detailed:
+            _reject_unknown_keys(
+                errors,
+                f"{field}[{idx}]",
+                ax,
+                ["key", "leftCode", "rightCode", "leftLabel", "rightLabel", "scoreLeft"],
+            )
+        if idx < len(expected_keys) and ax.get("key") != expected_keys[idx]:
+            errors.append(f"{field}[{idx}].key must be {expected_keys[idx]!r}")
+        _check_str(errors, f"{field}[{idx}].leftCode", ax.get("leftCode"), 1, 1)
+        _check_str(errors, f"{field}[{idx}].rightCode", ax.get("rightCode"), 1, 1)
+        _check_str(errors, f"{field}[{idx}].leftLabel", ax.get("leftLabel"), 1, 12)
+        _check_str(errors, f"{field}[{idx}].rightLabel", ax.get("rightLabel"), 1, 12)
+        if not _is_score(ax.get("scoreLeft")):
+            errors.append(f"{field}[{idx}].scoreLeft must be 0..100")
+        if detailed:
+            _check_str(errors, f"{field}[{idx}].deepAnalysis", ax.get("deepAnalysis"), min_len=80)
+            _check_str(errors, f"{field}[{idx}].winningPattern", ax.get("winningPattern"), min_len=16)
+            _check_str(errors, f"{field}[{idx}].failurePattern", ax.get("failurePattern"), min_len=16)
+    inferred = _infer_code_from_axes(axes)
+    if isinstance(code, str) and code in AI_MBTI_TYPES and inferred is not None and inferred != code:
+        errors.append(f"{field} scoreLeft ({inferred}) disagrees with code ({code})")
+    return axes
+
+
+def _validate_report(errors: List[str], report: Any) -> Optional[str]:
+    if not isinstance(report, dict):
+        errors.append("report must be an object")
+        return None
+    for key in [
+        "profile",
+        "executiveSummary",
+        "aiMbtiAnalysis",
+        "cognitionAndEmotion",
+        "personalityAndTalents",
+        "trajectory2026",
+        "failureLoopsAndManual",
+        "strategy2027",
+        "meta",
+    ]:
+        if key not in report:
+            errors.append(f"missing required key: report.{key}")
+
+    profile = report.get("profile")
+    if isinstance(profile, dict):
+        for key in ["displayName", "title", "essence", "mindType", "enneagram", "iqBand", "eqBand", "iqEqNote", "bestPartner"]:
+            _check_str(errors, f"report.profile.{key}", profile.get(key))
+    elif "profile" in report:
+        errors.append("report.profile must be an object")
+
+    exec_sum = report.get("executiveSummary")
+    if isinstance(exec_sum, dict):
+        _check_str(errors, "report.executiveSummary.headline", exec_sum.get("headline"), min_len=12)
+        _check_str(errors, "report.executiveSummary.overview", exec_sum.get("overview"), min_len=200)
+        _check_str(errors, "report.executiveSummary.rareIntersection", exec_sum.get("rareIntersection"), min_len=120)
+    elif "executiveSummary" in report:
+        errors.append("report.executiveSummary must be an object")
+
+    mbti_code: Optional[str] = None
+    mbti = report.get("aiMbtiAnalysis")
+    if isinstance(mbti, dict):
+        code = mbti.get("code")
+        if not isinstance(code, str) or code not in AI_MBTI_TYPES:
+            errors.append(f"report.aiMbtiAnalysis.code must be one of the 16 codes (got {code!r})")
+        else:
+            mbti_code = code
+        _check_str(errors, "report.aiMbtiAnalysis.name", mbti.get("name"), min_len=2, max_len=32)
+        _check_str(errors, "report.aiMbtiAnalysis.archetypeThesis", mbti.get("archetypeThesis"), min_len=150)
+        _check_str(errors, "report.aiMbtiAnalysis.quoteFromAi", mbti.get("quoteFromAi"), min_len=16)
+        _validate_axes(errors, "report.aiMbtiAnalysis.axes", mbti.get("axes"), code, detailed=True)
+        arch = _validate_dict_list(
+            errors, "report.aiMbtiAnalysis.optimalAiArchitecture", mbti.get("optimalAiArchitecture"), min_len=3, max_len=4
+        )
+        for idx, item in enumerate(arch):
+            _check_str(errors, f"report.aiMbtiAnalysis.optimalAiArchitecture[{idx}].role", item.get("role"))
+            _check_str(errors, f"report.aiMbtiAnalysis.optimalAiArchitecture[{idx}].recommendedTrait", item.get("recommendedTrait"), min_len=12)
+            _check_str(errors, f"report.aiMbtiAnalysis.optimalAiArchitecture[{idx}].howToPrompt", item.get("howToPrompt"), min_len=16)
+        _validate_str_list(errors, "report.aiMbtiAnalysis.collaborationBlindspots", mbti.get("collaborationBlindspots"), 2, 4, min_len=16)
+    elif "aiMbtiAnalysis" in report:
+        errors.append("report.aiMbtiAnalysis must be an object")
+
+    cog = report.get("cognitionAndEmotion")
+    if isinstance(cog, dict):
+        _check_str(errors, "report.cognitionAndEmotion.cognitiveStyleSummary", cog.get("cognitiveStyleSummary"), min_len=100)
+        radar = _validate_dict_list(errors, "report.cognitionAndEmotion.radar6", cog.get("radar6"), exact_len=6)
+        for idx, item in enumerate(radar):
+            _check_str(errors, f"report.cognitionAndEmotion.radar6[{idx}].label", item.get("label"), 1, 18)
+            if not _is_score(item.get("score")):
+                errors.append(f"report.cognitionAndEmotion.radar6[{idx}].score must be 0..100")
+            _check_str(errors, f"report.cognitionAndEmotion.radar6[{idx}].deepDive", item.get("deepDive"), min_len=90)
+            _validate_str_list(errors, f"report.cognitionAndEmotion.radar6[{idx}].observedBehaviors", item.get("observedBehaviors"), 2, 3, min_len=10)
+        eq = cog.get("eqDynamics")
+        if isinstance(eq, dict):
+            _check_str(errors, "report.cognitionAndEmotion.eqDynamics.biasCorrectionDetail", eq.get("biasCorrectionDetail"), min_len=90)
+            dims = _validate_dict_list(errors, "report.cognitionAndEmotion.eqDynamics.dimensions", eq.get("dimensions"), min_len=2, max_len=4)
+            for idx, d in enumerate(dims):
+                _check_str(errors, f"report.cognitionAndEmotion.eqDynamics.dimensions[{idx}].label", d.get("label"))
+                if not _is_score(d.get("score")):
+                    errors.append(f"report.cognitionAndEmotion.eqDynamics.dimensions[{idx}].score must be 0..100")
+                _check_str(errors, f"report.cognitionAndEmotion.eqDynamics.dimensions[{idx}].detail", d.get("detail"), min_len=24)
+            _validate_str_list(errors, "report.cognitionAndEmotion.eqDynamics.flowTriggers", eq.get("flowTriggers"), 3, 4, min_len=8)
+            _validate_str_list(errors, "report.cognitionAndEmotion.eqDynamics.frictionTriggers", eq.get("frictionTriggers"), 3, 4, min_len=8)
+        else:
+            errors.append("report.cognitionAndEmotion.eqDynamics must be an object")
+    elif "cognitionAndEmotion" in report:
+        errors.append("report.cognitionAndEmotion must be an object")
+
+    pers = report.get("personalityAndTalents")
+    if isinstance(pers, dict):
+        sliders = _validate_dict_list(errors, "report.personalityAndTalents.bigFiveSliders", pers.get("bigFiveSliders"), exact_len=5)
+        for idx, item in enumerate(sliders):
+            _check_str(errors, f"report.personalityAndTalents.bigFiveSliders[{idx}].leftLabel", item.get("leftLabel"), 1, 18)
+            _check_str(errors, f"report.personalityAndTalents.bigFiveSliders[{idx}].rightLabel", item.get("rightLabel"), 1, 18)
+            if not _is_score(item.get("value")):
+                errors.append(f"report.personalityAndTalents.bigFiveSliders[{idx}].value must be 0..100")
+            _check_str(errors, f"report.personalityAndTalents.bigFiveSliders[{idx}].splitNote", item.get("splitNote"), min_len=6)
+            _check_str(errors, f"report.personalityAndTalents.bigFiveSliders[{idx}].deepDive", item.get("deepDive"), min_len=70)
+        jung = _validate_dict_list(errors, "report.personalityAndTalents.jungFunctions", pers.get("jungFunctions"), exact_len=4)
+        for idx, item in enumerate(jung):
+            _check_str(errors, f"report.personalityAndTalents.jungFunctions[{idx}].slot", item.get("slot"))
+            _check_str(errors, f"report.personalityAndTalents.jungFunctions[{idx}].code", item.get("code"), 2, 4)
+            _check_str(errors, f"report.personalityAndTalents.jungFunctions[{idx}].name", item.get("name"))
+            _check_str(errors, f"report.personalityAndTalents.jungFunctions[{idx}].manifestation", item.get("manifestation"), min_len=60)
+        ennea = pers.get("enneagramDynamics")
+        if isinstance(ennea, dict):
+            for key in ["type", "coreDrive", "growthDirection", "stressDirection"]:
+                _check_str(errors, f"report.personalityAndTalents.enneagramDynamics.{key}", ennea.get(key))
+        else:
+            errors.append("report.personalityAndTalents.enneagramDynamics must be an object")
+        talents = _validate_dict_list(errors, "report.personalityAndTalents.topTalents", pers.get("topTalents"), exact_len=6)
+        for idx, item in enumerate(talents):
+            _check_str(errors, f"report.personalityAndTalents.topTalents[{idx}].name", item.get("name"))
+            _check_str(errors, f"report.personalityAndTalents.topTalents[{idx}].strength", item.get("strength"), min_len=16)
+            _check_str(errors, f"report.personalityAndTalents.topTalents[{idx}].overuseTrap", item.get("overuseTrap"), min_len=16)
+        rel = pers.get("relationshipManual")
+        if isinstance(rel, dict):
+            for key in ["workPartners", "personalPartners", "frictionPartners", "externalPerception"]:
+                _check_str(errors, f"report.personalityAndTalents.relationshipManual.{key}", rel.get(key), min_len=24)
+        else:
+            errors.append("report.personalityAndTalents.relationshipManual must be an object")
+    elif "personalityAndTalents" in report:
+        errors.append("report.personalityAndTalents must be an object")
+
+    traj = report.get("trajectory2026")
+    if isinstance(traj, dict):
+        themes = _validate_dict_list(errors, "report.trajectory2026.themePortfolio", traj.get("themePortfolio"), min_len=3, max_len=6)
+        for idx, item in enumerate(themes):
+            _check_str(errors, f"report.trajectory2026.themePortfolio[{idx}].label", item.get("label"))
+            if not _is_score(item.get("share")):
+                errors.append(f"report.trajectory2026.themePortfolio[{idx}].share must be 0..100")
+            _check_str(errors, f"report.trajectory2026.themePortfolio[{idx}].analysis", item.get("analysis"), min_len=60)
+        phases = _validate_dict_list(errors, "report.trajectory2026.timelinePhases", traj.get("timelinePhases"), min_len=4, max_len=6)
+        for idx, item in enumerate(phases):
+            _check_str(errors, f"report.trajectory2026.timelinePhases[{idx}].period", item.get("period"))
+            _check_str(errors, f"report.trajectory2026.timelinePhases[{idx}].title", item.get("title"))
+            _check_str(errors, f"report.trajectory2026.timelinePhases[{idx}].analysis", item.get("analysis"), min_len=80)
+        patterns = _validate_dict_list(errors, "report.trajectory2026.hiddenPatterns", traj.get("hiddenPatterns"), min_len=2, max_len=3)
+        for idx, item in enumerate(patterns):
+            _check_str(errors, f"report.trajectory2026.hiddenPatterns[{idx}].title", item.get("title"))
+            _check_str(errors, f"report.trajectory2026.hiddenPatterns[{idx}].goodCondition", item.get("goodCondition"), min_len=12)
+            _check_str(errors, f"report.trajectory2026.hiddenPatterns[{idx}].stallCondition", item.get("stallCondition"), min_len=12)
+            _check_str(errors, f"report.trajectory2026.hiddenPatterns[{idx}].mechanism", item.get("mechanism"), min_len=90)
+        rhythm = traj.get("rhythmAnalysis")
+        if isinstance(rhythm, dict):
+            hours = rhythm.get("hourlyActivity")
+            if not isinstance(hours, list) or len(hours) != 24 or not all(_is_score(h) for h in hours):
+                errors.append("report.trajectory2026.rhythmAnalysis.hourlyActivity must be 24 numbers in 0..100")
+            days = rhythm.get("weekdayActivity")
+            if not isinstance(days, list) or len(days) != 7 or not all(_is_score(d) for d in days):
+                errors.append("report.trajectory2026.rhythmAnalysis.weekdayActivity must be 7 numbers in 0..100")
+            _check_str(errors, "report.trajectory2026.rhythmAnalysis.peakWindow", rhythm.get("peakWindow"))
+            _check_str(errors, "report.trajectory2026.rhythmAnalysis.chronotypeInsight", rhythm.get("chronotypeInsight"), min_len=80)
+        else:
+            errors.append("report.trajectory2026.rhythmAnalysis must be an object")
+    elif "trajectory2026" in report:
+        errors.append("report.trajectory2026 must be an object")
+
+    fm = report.get("failureLoopsAndManual")
+    if isinstance(fm, dict):
+        loops = _validate_dict_list(errors, "report.failureLoopsAndManual.failureLoops", fm.get("failureLoops"), exact_len=4)
+        for idx, item in enumerate(loops):
+            _check_str(errors, f"report.failureLoopsAndManual.failureLoops[{idx}].title", item.get("title"))
+            _check_str(errors, f"report.failureLoopsAndManual.failureLoops[{idx}].trigger", item.get("trigger"), min_len=12)
+            _check_str(errors, f"report.failureLoopsAndManual.failureLoops[{idx}].chain", item.get("chain"), min_len=80)
+            _check_str(errors, f"report.failureLoopsAndManual.failureLoops[{idx}].cost", item.get("cost"), min_len=12)
+            _check_str(errors, f"report.failureLoopsAndManual.failureLoops[{idx}].countermeasure", item.get("countermeasure"), min_len=16)
+        _validate_str_list(errors, "report.failureLoopsAndManual.thriveEnvironments", fm.get("thriveEnvironments"), 3, 5, min_len=8)
+        _validate_str_list(errors, "report.failureLoopsAndManual.drainEnvironments", fm.get("drainEnvironments"), 3, 5, min_len=8)
+        patches = _validate_dict_list(errors, "report.failureLoopsAndManual.habitPatches", fm.get("habitPatches"), exact_len=3)
+        for idx, item in enumerate(patches):
+            _check_str(errors, f"report.failureLoopsAndManual.habitPatches[{idx}].title", item.get("title"))
+            _check_str(errors, f"report.failureLoopsAndManual.habitPatches[{idx}].when", item.get("when"))
+            _check_str(errors, f"report.failureLoopsAndManual.habitPatches[{idx}].protocol", item.get("protocol"), min_len=70)
+            _check_str(errors, f"report.failureLoopsAndManual.habitPatches[{idx}].expectedEffect", item.get("expectedEffect"), min_len=12)
+    elif "failureLoopsAndManual" in report:
+        errors.append("report.failureLoopsAndManual must be an object")
+
+    strat = report.get("strategy2027")
+    if isinstance(strat, dict):
+        _check_str(errors, "report.strategy2027.theme", strat.get("theme"), min_len=8)
+        _check_str(errors, "report.strategy2027.northStar", strat.get("northStar"), min_len=16)
+        _check_str(errors, "report.strategy2027.strategicThesis", strat.get("strategicThesis"), min_len=180)
+        bets = _validate_dict_list(errors, "report.strategy2027.threeBets", strat.get("threeBets"), exact_len=3)
+        for idx, item in enumerate(bets):
+            _check_str(errors, f"report.strategy2027.threeBets[{idx}].title", item.get("title"))
+            _check_str(errors, f"report.strategy2027.threeBets[{idx}].whyYou", item.get("whyYou"), min_len=70)
+            _check_str(errors, f"report.strategy2027.threeBets[{idx}].mvpExperiment", item.get("mvpExperiment"), min_len=16)
+            _check_str(errors, f"report.strategy2027.threeBets[{idx}].reviewCriteria", item.get("reviewCriteria"), min_len=16)
+        dm = strat.get("delegationMatrix")
+        if isinstance(dm, dict):
+            _validate_str_list(errors, "report.strategy2027.delegationMatrix.delegateToAi", dm.get("delegateToAi"), 3, 5, min_len=8)
+            _validate_str_list(errors, "report.strategy2027.delegationMatrix.keepHuman", dm.get("keepHuman"), 3, 4, min_len=8)
+            _validate_str_list(errors, "report.strategy2027.delegationMatrix.stopDoing", dm.get("stopDoing"), 3, 4, min_len=8)
+        else:
+            errors.append("report.strategy2027.delegationMatrix must be an object")
+        weeks = _validate_dict_list(errors, "report.strategy2027.first30Days", strat.get("first30Days"), exact_len=4)
+        for idx, item in enumerate(weeks):
+            _check_str(errors, f"report.strategy2027.first30Days[{idx}].week", item.get("week"))
+            _check_str(errors, f"report.strategy2027.first30Days[{idx}].focus", item.get("focus"))
+            _check_str(errors, f"report.strategy2027.first30Days[{idx}].deliverable", item.get("deliverable"), min_len=10)
+            _check_str(errors, f"report.strategy2027.first30Days[{idx}].checkCriteria", item.get("checkCriteria"), min_len=10)
+        _check_str(errors, "report.strategy2027.tomorrowFirstPrompt", strat.get("tomorrowFirstPrompt"), min_len=30)
+    elif "strategy2027" in report:
+        errors.append("report.strategy2027 must be an object")
+
+    meta = report.get("meta")
+    if isinstance(meta, dict):
+        for key in ["generatedAt", "sourcesSummary", "biasNote", "disclaimer"]:
+            _check_str(errors, f"report.meta.{key}", meta.get(key))
+    elif "meta" in report:
+        errors.append("report.meta must be an object")
+
+    return mbti_code
+
+
+def _validate_public_share(errors: List[str], pub: Any, report_mbti_code: Optional[str]) -> None:
+    if not isinstance(pub, dict):
+        errors.append("publicShare must be an object")
+        return
+
+    allowed_pub = [
+        "publicSafe",
+        "displayName",
+        "title",
+        "catchcopy",
+        "aiMbtiCode",
+        "aiMbtiName",
+        "quoteFromAi",
+        "mindType",
+        "iqBand",
+        "eqBand",
+        "axes",
+        "radar6",
+        "topThemes",
+        "peakWindow",
+        "hourlyActivity",
+        "topStrengths",
+        "topTraps",
+        "plan2027Theme",
+        "betsShort",
+        "delegateShort",
+        "keepHumanShort",
+        "xShare",
+    ]
+    _reject_unknown_keys(errors, "publicShare", pub, allowed_pub)
+    if pub.get("publicSafe") is not True:
+        errors.append("publicShare.publicSafe must be true")
+
+    _check_str(errors, "publicShare.displayName", pub.get("displayName"), 1, 24)
+    _check_str(errors, "publicShare.title", pub.get("title"), 1, 30)
+    _check_str(errors, "publicShare.catchcopy", pub.get("catchcopy"), 1, 38)
+
+    code = pub.get("aiMbtiCode")
+    if not isinstance(code, str) or code not in AI_MBTI_TYPES:
+        errors.append(f"publicShare.aiMbtiCode must be one of the 16 codes (got {code!r})")
+    elif report_mbti_code is not None and code != report_mbti_code:
+        errors.append(f"publicShare.aiMbtiCode ({code}) must match report.aiMbtiAnalysis.code ({report_mbti_code})")
+
+    _check_str(errors, "publicShare.aiMbtiName", pub.get("aiMbtiName"), 1, 24)
+    _check_str(errors, "publicShare.quoteFromAi", pub.get("quoteFromAi"), 1, 76)
+    _check_str(errors, "publicShare.mindType", pub.get("mindType"), 1, 22)
+    _check_str(errors, "publicShare.iqBand", pub.get("iqBand"), 1, 20)
+    _check_str(errors, "publicShare.eqBand", pub.get("eqBand"), 1, 20)
+
+    _validate_axes(errors, "publicShare.axes", pub.get("axes"), code, detailed=False)
+
+    radar = _validate_dict_list(errors, "publicShare.radar6", pub.get("radar6"), exact_len=6)
+    for idx, item in enumerate(radar):
+        _reject_unknown_keys(errors, f"publicShare.radar6[{idx}]", item, ["label", "score"])
+        _check_str(errors, f"publicShare.radar6[{idx}].label", item.get("label"), 1, 12)
+        if not _is_score(item.get("score")):
+            errors.append(f"publicShare.radar6[{idx}].score must be 0..100")
+
+    themes = _validate_dict_list(errors, "publicShare.topThemes", pub.get("topThemes"), min_len=3, max_len=4)
+    for idx, item in enumerate(themes):
+        _reject_unknown_keys(errors, f"publicShare.topThemes[{idx}]", item, ["label", "share"])
+        _check_str(errors, f"publicShare.topThemes[{idx}].label", item.get("label"), 1, 18)
+        if not _is_score(item.get("share")):
+            errors.append(f"publicShare.topThemes[{idx}].share must be 0..100")
+
+    _check_str(errors, "publicShare.peakWindow", pub.get("peakWindow"), 1, 38)
+    hours = pub.get("hourlyActivity")
+    if not isinstance(hours, list) or len(hours) != 24 or not all(_is_score(h) for h in hours):
+        errors.append("publicShare.hourlyActivity must be a list of 24 numbers in 0..100")
+
+    for group_key in ("topStrengths", "topTraps"):
+        items = _validate_dict_list(errors, f"publicShare.{group_key}", pub.get(group_key), exact_len=2)
+        for idx, item in enumerate(items):
+            _reject_unknown_keys(errors, f"publicShare.{group_key}[{idx}]", item, ["title", "detail"])
+            _check_str(errors, f"publicShare.{group_key}[{idx}].title", item.get("title"), 1, 18)
+            _check_str(errors, f"publicShare.{group_key}[{idx}].detail", item.get("detail"), 1, 54)
+
+    _check_str(errors, "publicShare.plan2027Theme", pub.get("plan2027Theme"), 1, 30)
+    bets = _validate_dict_list(errors, "publicShare.betsShort", pub.get("betsShort"), exact_len=3)
+    for idx, item in enumerate(bets):
+        _reject_unknown_keys(errors, f"publicShare.betsShort[{idx}]", item, ["title", "action"])
+        _check_str(errors, f"publicShare.betsShort[{idx}].title", item.get("title"), 1, 20)
+        _check_str(errors, f"publicShare.betsShort[{idx}].action", item.get("action"), 1, 52)
+
+    _check_str(errors, "publicShare.delegateShort", pub.get("delegateShort"), 1, 36)
+    _check_str(errors, "publicShare.keepHumanShort", pub.get("keepHumanShort"), 1, 36)
+
+    x_share = pub.get("xShare")
+    if isinstance(x_share, dict):
+        _reject_unknown_keys(errors, "publicShare.xShare", x_share, ["postText", "hashtags", "replyNote"])
+        _check_str(errors, "publicShare.xShare.postText", x_share.get("postText"), 1, 420)
+        if _is_non_empty_str(x_share.get("postText")) and _URL_PATTERN.search(x_share["postText"]):
+            errors.append("publicShare.xShare.postText must not embed raw URLs (keep URLs in reply)")
+        _validate_str_list(errors, "publicShare.xShare.hashtags", x_share.get("hashtags"), 1, 4, 1, 24)
+        if "replyNote" in x_share:
+            _check_str(errors, "publicShare.xShare.replyNote", x_share.get("replyNote"), 1, 220)
+    else:
+        errors.append("publicShare.xShare must be an object")
 
 
 def validate_karute_data(data: Any) -> List[str]:
@@ -299,242 +679,17 @@ def validate_karute_data(data: Any) -> List[str]:
     if not isinstance(data, dict):
         return ["root must be a JSON object"]
 
-    strict = data.get("publicSafe") is True
-    required_keys = [
-        "version",
-        "period",
-        "nextPeriod",
-        "publicSafe",
-        "profile",
-        "aiMbti",
-        "cognitionRadar",
-        "personalitySliders",
-        "highlights2026",
-        "strengthsAndTraps",
-        "plan2027",
-        "xShare",
-        "meta",
-    ]
+    required_keys = ["version", "period", "nextPeriod", "report", "publicShare"]
     for key in required_keys:
         if key not in data:
             errors.append(f"missing required key: {key}")
-    _reject_unknown_keys(errors, "$", data, required_keys, strict)
 
     if data.get("version") != SCHEMA_VERSION:
         errors.append(f"version must be {SCHEMA_VERSION!r}")
-    if not _is_non_empty_str(data.get("period")):
-        errors.append("period must be a non-empty string")
-    if not _is_non_empty_str(data.get("nextPeriod")):
-        errors.append("nextPeriod must be a non-empty string")
-    if not isinstance(data.get("publicSafe"), bool):
-        errors.append("publicSafe must be a boolean")
+    _check_str(errors, "period", data.get("period"), 1, 24)
+    _check_str(errors, "nextPeriod", data.get("nextPeriod"), 1, 24)
 
-    profile = data.get("profile")
-    if isinstance(profile, dict):
-        _reject_unknown_keys(
-            errors,
-            "profile",
-            profile,
-            ["displayName", "title", "essence", "quoteFromAi", "mindType", "iqBand", "eqBand", "bestPartner", "iqNote"],
-            strict,
-        )
-        _check_len(errors, "profile.displayName", profile.get("displayName"), 24)
-        _check_len(errors, "profile.title", profile.get("title"), 32)
-        _check_len(errors, "profile.essence", profile.get("essence"), 52)
-        _check_len(errors, "profile.quoteFromAi", profile.get("quoteFromAi"), 80)
-        _check_len(errors, "profile.mindType", profile.get("mindType"), 24)
-        _check_len(errors, "profile.iqBand", profile.get("iqBand"), 20)
-        _check_len(errors, "profile.eqBand", profile.get("eqBand"), 20)
-        _check_len(errors, "profile.bestPartner", profile.get("bestPartner"), 32)
-        if "iqNote" in profile:
-            _check_len(errors, "profile.iqNote", profile.get("iqNote"), 120)
-    elif "profile" in data:
-        errors.append("profile must be an object")
-
-    ai_mbti = data.get("aiMbti")
-    if isinstance(ai_mbti, dict):
-        _reject_unknown_keys(
-            errors,
-            "aiMbti",
-            ai_mbti,
-            ["code", "name", "summary", "bestAiPartner", "pitfallWithAi", "axes", "aiStack"],
-            strict,
-        )
-        code = ai_mbti.get("code")
-        if not isinstance(code, str) or code not in AI_MBTI_TYPES:
-            errors.append(f"aiMbti.code must be one of the 16 codes (got {code!r})")
-        _check_len(errors, "aiMbti.name", ai_mbti.get("name"), 28)
-        _check_len(errors, "aiMbti.summary", ai_mbti.get("summary"), 90)
-        _check_len(errors, "aiMbti.bestAiPartner", ai_mbti.get("bestAiPartner"), 48)
-        _check_len(errors, "aiMbti.pitfallWithAi", ai_mbti.get("pitfallWithAi"), 80)
-        axes = _validate_dict_list(errors, "aiMbti.axes", ai_mbti.get("axes"), exact_len=4)
-        expected_axis_keys = ["drive", "spec", "verify", "scope"]
-        for idx, ax in enumerate(axes):
-            _reject_unknown_keys(
-                errors,
-                f"aiMbti.axes[{idx}]",
-                ax,
-                ["key", "leftCode", "rightCode", "leftLabel", "rightLabel", "scoreLeft", "note"],
-                strict,
-            )
-            if idx < len(expected_axis_keys) and ax.get("key") != expected_axis_keys[idx]:
-                errors.append(f"aiMbti.axes[{idx}].key must be {expected_axis_keys[idx]!r}")
-            _check_len(errors, f"aiMbti.axes[{idx}].leftLabel", ax.get("leftLabel"), 12)
-            _check_len(errors, f"aiMbti.axes[{idx}].rightLabel", ax.get("rightLabel"), 12)
-            if not _is_score(ax.get("scoreLeft")):
-                errors.append(f"aiMbti.axes[{idx}].scoreLeft must be 0..100")
-            _check_len(errors, f"aiMbti.axes[{idx}].note", ax.get("note"), 72)
-        if isinstance(code, str) and code in AI_MBTI_TYPES and len(axes) == 4:
-            inferred = ""
-            for idx, meta_ax in enumerate(AI_MBTI_AXES):
-                score = axes[idx].get("scoreLeft")
-                if _is_score(score):
-                    inferred += meta_ax["left"] if score >= 50 else meta_ax["right"]
-            if len(inferred) == 4 and inferred != code:
-                errors.append(f"aiMbti.code ({code}) disagrees with axes scoreLeft ({inferred})")
-        if "aiStack" in ai_mbti:
-            stack_items = _validate_dict_list(errors, "aiMbti.aiStack", ai_mbti.get("aiStack"), min_len=1, max_len=5)
-            for idx, st in enumerate(stack_items):
-                _reject_unknown_keys(errors, f"aiMbti.aiStack[{idx}]", st, ["role", "label"], strict)
-                _check_len(errors, f"aiMbti.aiStack[{idx}].role", st.get("role"), 16)
-                _check_len(errors, f"aiMbti.aiStack[{idx}].label", st.get("label"), 40)
-    elif "aiMbti" in data:
-        errors.append("aiMbti must be an object")
-
-    radar = _validate_dict_list(errors, "cognitionRadar", data.get("cognitionRadar"), exact_len=6)
-    for idx, item in enumerate(radar):
-        _reject_unknown_keys(errors, f"cognitionRadar[{idx}]", item, ["label", "score", "detail"], strict)
-        _check_len(errors, f"cognitionRadar[{idx}].label", item.get("label"), 14)
-        if not _is_score(item.get("score")):
-            errors.append(f"cognitionRadar[{idx}].score must be 0..100")
-        if "detail" in item:
-            _check_len(errors, f"cognitionRadar[{idx}].detail", item.get("detail"), 72)
-
-    sliders = _validate_dict_list(errors, "personalitySliders", data.get("personalitySliders"), exact_len=5)
-    for idx, item in enumerate(sliders):
-        _reject_unknown_keys(errors, f"personalitySliders[{idx}]", item, ["leftLabel", "rightLabel", "value"], strict)
-        _check_len(errors, f"personalitySliders[{idx}].leftLabel", item.get("leftLabel"), 14)
-        _check_len(errors, f"personalitySliders[{idx}].rightLabel", item.get("rightLabel"), 14)
-        if not _is_score(item.get("value")):
-            errors.append(f"personalitySliders[{idx}].value must be 0..100")
-
-    highlights = data.get("highlights2026")
-    if isinstance(highlights, dict):
-        _reject_unknown_keys(
-            errors,
-            "highlights2026",
-            highlights,
-            ["themes", "moments", "hiddenPattern", "hourlyActivity", "peakWindow"],
-            strict,
-        )
-        themes = _validate_dict_list(errors, "highlights2026.themes", highlights.get("themes"), min_len=2, max_len=6)
-        for idx, t in enumerate(themes):
-            _reject_unknown_keys(errors, f"highlights2026.themes[{idx}]", t, ["label", "share"], strict)
-            _check_len(errors, f"highlights2026.themes[{idx}].label", t.get("label"), 24)
-            if not _is_score(t.get("share")):
-                errors.append(f"highlights2026.themes[{idx}].share must be 0..100")
-        moments = _validate_dict_list(errors, "highlights2026.moments", highlights.get("moments"), min_len=2, max_len=6)
-        for idx, m in enumerate(moments):
-            _reject_unknown_keys(errors, f"highlights2026.moments[{idx}]", m, ["period", "title", "summary"], strict)
-            _check_len(errors, f"highlights2026.moments[{idx}].period", m.get("period"), 16)
-            _check_len(errors, f"highlights2026.moments[{idx}].title", m.get("title"), 30)
-            _check_len(errors, f"highlights2026.moments[{idx}].summary", m.get("summary"), 72)
-        _check_len(errors, "highlights2026.hiddenPattern", highlights.get("hiddenPattern"), 120)
-        hours = highlights.get("hourlyActivity")
-        if not isinstance(hours, list) or len(hours) != 24 or not all(_is_score(h) for h in hours):
-            errors.append("highlights2026.hourlyActivity must be a list of 24 numbers in 0..100")
-        _check_len(errors, "highlights2026.peakWindow", highlights.get("peakWindow"), 48)
-    elif "highlights2026" in data:
-        errors.append("highlights2026 must be an object")
-
-    st = data.get("strengthsAndTraps")
-    if isinstance(st, dict):
-        _reject_unknown_keys(
-            errors,
-            "strengthsAndTraps",
-            st,
-            ["strengths", "traps", "goodEnvironments", "drainEnvironments", "avoidPeople"],
-            strict,
-        )
-        for group_key in ("strengths", "traps"):
-            items = _validate_dict_list(errors, f"strengthsAndTraps.{group_key}", st.get(group_key), exact_len=3)
-            for idx, item in enumerate(items):
-                _reject_unknown_keys(errors, f"strengthsAndTraps.{group_key}[{idx}]", item, ["title", "detail"], strict)
-                _check_len(errors, f"strengthsAndTraps.{group_key}[{idx}].title", item.get("title"), 20)
-                _check_len(errors, f"strengthsAndTraps.{group_key}[{idx}].detail", item.get("detail"), 64)
-        for tag_key in ("goodEnvironments", "drainEnvironments"):
-            tags = st.get(tag_key)
-            if not isinstance(tags, list) or not (2 <= len(tags) <= 5):
-                errors.append(f"strengthsAndTraps.{tag_key} must have 2..5 strings")
-            else:
-                for idx, tag in enumerate(tags):
-                    _check_len(errors, f"strengthsAndTraps.{tag_key}[{idx}]", tag, 28)
-        if "avoidPeople" in st:
-            avoid = st.get("avoidPeople")
-            if not isinstance(avoid, list) or not (1 <= len(avoid) <= 4):
-                errors.append("strengthsAndTraps.avoidPeople must have 1..4 strings")
-            else:
-                for idx, tag in enumerate(avoid):
-                    _check_len(errors, f"strengthsAndTraps.avoidPeople[{idx}]", tag, 36)
-    elif "strengthsAndTraps" in data:
-        errors.append("strengthsAndTraps must be an object")
-
-    plan = data.get("plan2027")
-    if isinstance(plan, dict):
-        _reject_unknown_keys(
-            errors,
-            "plan2027",
-            plan,
-            ["theme", "northStar", "bets", "delegateToAi", "keepHuman", "stopDoing", "habitPatches", "first30Days"],
-            strict,
-        )
-        _check_len(errors, "plan2027.theme", plan.get("theme"), 34)
-        _check_len(errors, "plan2027.northStar", plan.get("northStar"), 72)
-        bets = _validate_dict_list(errors, "plan2027.bets", plan.get("bets"), exact_len=3)
-        for idx, b in enumerate(bets):
-            _reject_unknown_keys(errors, f"plan2027.bets[{idx}]", b, ["title", "action"], strict)
-            _check_len(errors, f"plan2027.bets[{idx}].title", b.get("title"), 24)
-            _check_len(errors, f"plan2027.bets[{idx}].action", b.get("action"), 72)
-        for list_key in ("delegateToAi", "keepHuman", "stopDoing", "first30Days"):
-            items = plan.get(list_key)
-            if not isinstance(items, list) or not (2 <= len(items) <= 5):
-                errors.append(f"plan2027.{list_key} must have 2..5 strings")
-            else:
-                for idx, item in enumerate(items):
-                    _check_len(errors, f"plan2027.{list_key}[{idx}]", item, 64)
-        patches = _validate_dict_list(errors, "plan2027.habitPatches", plan.get("habitPatches"), exact_len=3)
-        for idx, p in enumerate(patches):
-            _reject_unknown_keys(errors, f"plan2027.habitPatches[{idx}]", p, ["title", "detail"], strict)
-            _check_len(errors, f"plan2027.habitPatches[{idx}].title", p.get("title"), 26)
-            _check_len(errors, f"plan2027.habitPatches[{idx}].detail", p.get("detail"), 72)
-    elif "plan2027" in data:
-        errors.append("plan2027 must be an object")
-
-    x_share = data.get("xShare")
-    if isinstance(x_share, dict):
-        _reject_unknown_keys(errors, "xShare", x_share, ["postText", "hashtags", "replyNote"], strict)
-        _check_len(errors, "xShare.postText", x_share.get("postText"), 420)
-        if _is_non_empty_str(x_share.get("postText")) and _URL_PATTERN.search(x_share["postText"]):
-            errors.append("xShare.postText must not embed raw URLs (keep URLs in reply)")
-        tags = x_share.get("hashtags")
-        if not isinstance(tags, list) or not (1 <= len(tags) <= 4):
-            errors.append("xShare.hashtags must have 1..4 strings")
-        else:
-            for idx, tag in enumerate(tags):
-                _check_len(errors, f"xShare.hashtags[{idx}]", tag, 24)
-        if "replyNote" in x_share:
-            _check_len(errors, "xShare.replyNote", x_share.get("replyNote"), 220)
-    elif "xShare" in data:
-        errors.append("xShare must be an object")
-
-    meta = data.get("meta")
-    if isinstance(meta, dict):
-        _reject_unknown_keys(errors, "meta", meta, ["generatedAt", "sourcesSummary", "biasNote", "disclaimer"], strict)
-        _check_len(errors, "meta.generatedAt", meta.get("generatedAt"), 32)
-        _check_len(errors, "meta.sourcesSummary", meta.get("sourcesSummary"), 120)
-        _check_len(errors, "meta.biasNote", meta.get("biasNote"), 160)
-        _check_len(errors, "meta.disclaimer", meta.get("disclaimer"), 160)
-    elif "meta" in data:
-        errors.append("meta must be an object")
-
+    report_mbti_code = _validate_report(errors, data.get("report")) if "report" in data else None
+    if "publicShare" in data:
+        _validate_public_share(errors, data.get("publicShare"), report_mbti_code)
     return errors

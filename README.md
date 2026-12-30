@@ -1,67 +1,102 @@
-# AIカルテ（ai-karute）
+# AIカルテ（ai-karute）v2
 
-日本語 / [English](#english) · [Web版のプロンプト](PROMPT.md) · [スキルの手順](skills/ai-karute/SKILL.md)
+[Web版をコピーする](PROMPT.md) · [19秒のデモを見る](assets/demo-reel.mp4) · [English](#english)
 
-**今年、AIに何を任せて、どこで「やっぱり自分で決める」と言った？**
+**AIに何を任せて、どこで「やっぱり自分で決める」と言った？**
 
-AIとの会話から、あなたの頼み方と直し方を振り返ります。2026年に繰り返したクセを、2027年の最初の30日で試せる行動にまとめます。
+AIカルテは、あなたが書いた依頼や訂正、最終判断から、仕事が進む条件とつまずく条件を探します。手元で読み返す詳しい分析と、Xで見せたい要点を別々に作ります。
 
-<img src="assets/preview-grid.png" alt="AIカルテ 5シーンカード見本">
+| 本人専用 | X公開専用 |
+| --- | --- |
+| **全7章の超詳細分析レポート** | **ゆったり19秒のショート動画キット** |
+| A4 PDFと、ブラウザーで読めるHTML | MP4、公開用HTML、PNGカード5枚、一覧画像、投稿案 |
+| 判断の背景、4つのつまずき、改善策、最初の30日 | 匿名化した要点。強み2件と急所2件を大判の2対2カードで紹介 |
 
-[10秒デモ動画（MP4）](assets/demo-reel.mp4) も同梱しています。
+[![架空のミナトさんの対AI MBTI、4軸、レーダー、強みと急所、来年の計画を示す公開カード5枚](assets/preview-grid.png)](assets/preview-grid.png)
 
-見本は架空のミナトさんです。対AI MBTIは **CSAF・冷静な編集デスク**。論点の交通整理と出典の裏取りが得意です。そのぶん、確認事項を丁寧に広げすぎて公開が遅れがちになることもあります。
+[公開カードの一覧を拡大](assets/preview-grid.png) · [デモ動画を開く（MP4・19秒）](assets/demo-reel.mp4)
 
-そこで来年の一手は、**調査45分タイマーで、7割確認できたらまず公開する**。自分の強みがどんなときに裏目に出るかまで、1枚のカルテで見返せます。
+見本のミナトさんは架空の人物です。対AI MBTIは **CSAF・冷静な編集デスク**。数字が出てくると、いつ、誰が、どんな条件で測ったのかを確かめます。ところが、下書きでも同じ精度を求めると、追加の調査が続いて公開が遅れます。
 
-## 2つの始め方
+本人用レポートでは、そこで試す行動まで決めます。例えば「調査の前に問いを一つ書く。45分で区切り、確認できなかった点を明記して構成づくりに移る」。公開カードには「調べすぎの公開遅れ」と短くまとめます。
 
-### 1. Web版を30秒で始める
+## 使い方
 
-1. [PROMPT.md](PROMPT.md) を開き、枠の右上にあるコピーボタンを押します。
-2. 普段使う ChatGPT、Claude、Gemini の会話に貼って送ります。
-3. 届いたHTMLをダウンロードして、ブラウザーで開きます。
+### ChatGPT・Claude・Gemini のWeb版で作る
 
-AIが読める履歴は環境によって違います。履歴が見えないときは、最初の依頼、途中の訂正、最後に決めたことが分かる自分の発言を、固有名詞や秘密を除いて渡してください。貼り付けた内容は利用中のサービスで処理されます。
+1. [PROMPT.md](PROMPT.md) の枠を丸ごとコピーして、普段使っているAIに貼ります。
+2. 過去の会話が見えない場合は、最初の依頼、途中の訂正、最後に決めたことが分かる自分の発言を、個人名や機密を除いて渡します。
+3. 本人用と公開用を分けて保存します。PDFや動画を直接作れるかどうかは、そのチャットの実行環境によります。
 
-### 2. エージェントにローカルの履歴から作ってもらう
+### エージェントにローカルの履歴から作ってもらう
 
-Claude Code、Codex、Antigravity、Gemini CLI など、スキルを読み込んで Python 3 を実行できる環境で使います。
+スキルを読み込んでPython 3を実行できるエージェントで使います。次のコマンドでスキルを追加します。
 
 ```bash
 npx skills add yebisu0529-ship-it/ai-karute --skill ai-karute
 ```
 
-Claude Code のプラグインマーケットプレースから入れる場合は、次のコマンドを使います。
+Claude Code では、次のコマンドでマーケットプレースを追加し、そこから `ai-karute` をインストールできます。
 
 ```text
 /plugin marketplace add yebisu0529-ship-it/ai-karute
 ```
 
-手動なら [スキルのフォルダー](skills/ai-karute) を中身ごと、利用中のエージェントが読む場所にコピーします。配置例は `.agents/skills/ai-karute/` または `.claude/skills/ai-karute/` です。
+手動で入れる場合は[スキルのフォルダー](skills/ai-karute)を中身ごとエージェントのスキル置き場にコピーします。導入後は `/ai-karute` または「ai-karute を使ってAIカルテを作って」と伝えます。
 
 ```text
-/ai-karute
+/ai-karute 2026年を振り返って。来年は試作品を人に見せるところまで進めたい。demo-a フォルダーは除外して。
 ```
 
-スラッシュコマンドがない環境では「ai-karute を使ってAIカルテを作って」と伝えます。最初からテーマや除外条件も指定できます。
+期間の指定がなければ12月は今年、1月は昨年、それ以外は当月を含む直近12か月を振り返ります。[スキルの手順](skills/ai-karute/SKILL.md)で処理の流れを確認できます。
+
+## 本人用の全7章で分かること
+
+表紙の総評では、3つの職能が一つの仕事でどう組み合わさるかを読み解きます。
+
+1. **AIとの組み方**　対AI MBTIの4軸と16タイプ、うまくいく頼み方、AIの3役と盲点
+2. **頭の使い方と感情**　知能6領域のレーダー、EQの見立て、気分が上がる場面と消耗する場面
+3. **性格と才能**　Big Fiveの同じ因子で傾向が分かれる条件、ユング4機能、エニアグラム、上位6資質と人間関係の相性
+4. **2026年の軌跡**　転機、隠れたクセ、時刻情報がある場合の24時間・曜日別リズム
+5. **つまずきの取扱説明書**　4つの因果ループ、伸びる環境、少ない手間で試せる習慣3つ
+6. **2027年の勝負テーマ**　3つの賭け、最小実験、撤退基準、AIに任せることと自分が決めること
+7. **最初の30日**　週ごとの成果物と確認方法、明日そのまま貼れる依頼文、分析の前提
+
+IQ・EQや性格の見立ては、会話で観察できた行動に基づく参考情報です。標準化検査や医学・心理の専門診断ではありません。
+
+## 保存先と必要な環境
+
+スキル版で2026年を指定した場合の出力例です。**納品先の直下には本人用のレポートがあります。フォルダーごと共有しないでください。**
 
 ```text
-/ai-karute 2026年の公開用をすぐ作って。来年は試作品を人に見せるところまで進めたい。demo-a フォルダーは除外して。
+ai-karute-2026-report.html
+ai-karute-2026-report.pdf
+public/
+  ai-karute-2026-public.html
+  ai-karute-2026-x.mp4
+  cards/                  PNG 5枚
+  preview-grid.png
+  x-post.txt
 ```
 
-12月は今年の振り返りと来年の計画、1月は昨年の振り返りと今年の計画を作ります。ほかの月は期間を指定でき、省略すると直近1年が対象です。
-
-## Xに載せる10秒動画を保存する
-
-| 保存方法 | 手順 |
+| 作りたいもの | ローカルで直接出力するための環境 |
 | --- | --- |
-| AIから直接MP4をもらう | `ai-karute-2026-x.mp4` をダウンロードします。1080×1080、30fps、5シーンで10秒。Web版ではファイル生成と動画の書き出しができる環境が必要です。 |
-| HTMLから保存する | `ai-karute-2026.html` をブラウザーで開き、「X用ショート動画を保存（10秒）」を押します。保存形式はブラウザーの録画機能によりMP4またはWebMになります。 |
+| HTML・投稿案 | Python 3 |
+| A4 PDF | Chrome、Edge、Chromium のいずれか。自動検出できない場合は `AI_KARUTE_BROWSER` に実行ファイルを指定 |
+| PNG・MP4 | Pillow、日本語フォント、動画にはFFmpeg（libx264対応）。フォントは `AI_KARUTE_FONT` でも指定可能 |
 
-スキル版で動画とPNGを直接作るには **Pillow、FFmpeg（libx264対応）、日本語フォント** が必要です。フォントが見つからない場合は環境変数 `AI_KARUTE_FONT` にフォントファイルを指定します。動画を生成できなかった場合も、HTMLからの保存を試せます。
+動画は **1080×1080、30fps、3.8秒×5シーン**。各シーンは冒頭0.45秒で文字や図が現れ、残り3.35秒は静止します。4枚目は強みと急所を2件ずつ並べます。
 
-録画に対応していないブラウザーでも、HTMLの「今のカードをPNG保存」と「Xポスト文をコピー」が使えます。スキル版では `preview-grid.png` で一覧を確認して `cards/` の5枚から選べます。`x-post.txt` の返信用メモは本文から分けてあります。投稿は本人が行います。
+直接出力できなかった場合は、本人用HTMLを開いてA4で印刷・PDF保存できます。公開用HTMLでは動画やPNGの保存、投稿文のコピーができます。ブラウザーでの録画は MediaRecorder の対応状況によりMP4またはWebMになり、録画できない場合もあります。
+
+## 履歴を渡す前と、Xに載せる前に
+
+- 根拠は本人の言葉です。AIの回答・メモリ・貼付記事やコードは除き、AIへの短い作業指示だけで人柄を判断しません。
+- スクリプトはローカルで実行し、認証ファイルやCookieには触れません。**エージェントが読む抜粋は通常のチャットと同じ条件でモデルに処理されます。** Web版への貼り付けや添付も同様です。
+- 非公開の名称は自動判別できません。検出・抽出時に `--skip-projects` で対象を除外し、出力時に `--forbidden` で公開データと期間に残したくない語を指定してください。
+- 本人用の `report` は `public/` に埋め込みません。公開用の `publicShare` に書いた内容はHTMLのソースからも読めます。投稿前に、匿名でも個人や仕事が分かる情報が残っていないか確認してください。自動投稿はしません。
+
+[プライバシーと除外方法](skills/ai-karute/references/privacy.md) · [データ形式と文字数条件](skills/ai-karute/references/schema_and_types.md)
 
 ## 対AI MBTI 16タイプ早見表
 
@@ -78,25 +113,18 @@ AIとの組み方を4文字で表す独自の分類です。正式なMBTI検査�
 | DVTF | 爆速プロトタイプ開拓者 | CVTF | 閃きの雑談クリエイター |
 | DVTM | 熱血の単独プロデューサー | CVTM | 共鳴型の旅する探究者 |
 
-[16タイプの特徴と、AIに任せるときの落とし穴](skills/ai-karute/references/schema_and_types.md)も読めます。「上位1%」は来年の目標を考えるための表現です。利用者の順位は測っていません。
+[全16タイプの特徴と落とし穴](skills/ai-karute/references/schema_and_types.md)
 
-## 公開する前に
+## サンプルとテスト
 
-- 分析の根拠は本人が書いた言葉です。AIの回答やメモリ、貼り付けた記事やコードを除き、短い作業指示から普段の人柄を決めつけないようにしています。
-- スクリプトは会話ログをローカルで読み、認証ファイルやCookieには触れません。**エージェントが読む抜粋は通常のチャットと同じ条件でモデルに処理されます。**
-- 公開セーフ設定 `publicSafe: true` が既定です。`--skip-projects` で集計対象を絞り、`--forbidden` で成果物に残したくない語を検査できます。個人や仕事を特定できる情報が残っていないか、投稿前に必ず確認してください。
-
-[プライバシーと除外方法](skills/ai-karute/references/privacy.md) に、読み取り範囲、自動で伏せる情報、一時ファイルの扱いをまとめています。
-
-## 自分の履歴を使わずに試す
-
-リポジトリ直下で [架空のサンプル](examples/sample_minato.json) から生成できます。出力先には新しいフォルダーを指定してください。
+リポジトリ直下で[架空のサンプル](examples/sample_minato.json)を検査し、新しい出力先に書き出せます。自分の履歴は使いません。
 
 ```bash
+python -B -X utf8 skills/ai-karute/scripts/build.py --sample --check
 python -B -X utf8 skills/ai-karute/scripts/build.py --sample --out-dir dist/sample
 ```
 
-テストもリポジトリ直下で実行します。
+PDFとMP4の両方が必要な場合は、出力コマンドに `--require-pdf --require-video` を追加すると、生成できなかった場合に終了コードで判別できます。テストもリポジトリ直下から実行します。
 
 ```bash
 python -B -X utf8 -m unittest discover -s tests -v
@@ -104,7 +132,7 @@ python -B -X utf8 -m unittest discover -s tests -v
 
 ## ライセンス
 
-[MIT ライセンス](LICENSE) で公開しています。
+[MIT ライセンス](LICENSE)
 
 ---
 
@@ -112,18 +140,13 @@ python -B -X utf8 -m unittest discover -s tests -v
 
 ## English
 
-**AI Karute** turns your own messages to AI into a Japanese year-in-review, a 16-type collaboration profile and a 30-day plan for 2027. The preview uses fictional data. The types describe how you work with AI and have no diagnostic or ranking value.
+**AI Karute v2** turns your own messages to AI into two separate Japanese deliverables.
 
-**On the web**, copy the single block in [PROMPT.md](PROMPT.md) into ChatGPT, Claude or Gemini. If the assistant cannot see your history, share a few anonymized messages showing what you asked for, changed and accepted.
+- **Private report** — Seven chapters in standalone HTML and an A4 PDF. Explore how you make decisions, where a strength can work against you, and what to try over the next 30 days.
+- **Sharing kit** — A separate HTML page, a [19-second video](assets/demo-reel.mp4), [five cards](assets/preview-grid.png) and a draft X post. The fourth scene pairs two strengths with two pitfalls. The demo uses fictional data.
 
-**With a local agent**, install the skill and invoke `/ai-karute` or ask the agent to use `ai-karute`. You can also copy [the entire skill folder](skills/ai-karute) into your agent’s skills directory.
+Paste the single block in [PROMPT.md](PROMPT.md) into ChatGPT, Claude or Gemini, or install [the agent skill](skills/ai-karute) with `npx skills add yebisu0529-ship-it/ai-karute --skill ai-karute` and invoke `/ai-karute`. Local PDF export requires Chrome, Edge or Chromium. MP4 export requires Pillow, FFmpeg with libx264 and a Japanese font.
 
-```bash
-npx skills add yebisu0529-ship-it/ai-karute --skill ai-karute
-```
+The scripts run locally. Excerpts read by an agent are processed under the same terms as your chat. Review the [privacy controls](skills/ai-karute/references/privacy.md) and every file in `public/` before sharing. Keep the parent folder private. Nothing is posted automatically. The profiles are for reflection and have no diagnostic value.
 
-Open the standalone HTML, download the 10-second MP4 if available, or record the five scenes in your browser. The recording format depends on browser support. Local rendering of the MP4 and PNG cards requires Pillow, FFmpeg with libx264 and a Japanese font.
-
-The scripts read local logs without changing them. Excerpts the agent reads are processed under the same terms as your chat. [Privacy controls](skills/ai-karute/references/privacy.md) help reduce exposure. Review every file before sharing. Nothing is posted automatically.
-
-[MIT License](LICENSE).
+[MIT License](LICENSE)

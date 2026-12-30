@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>AIカルテ | X公開用キット</title>
+<style>
+:root{color-scheme:light;--paper:#F7F6F2;--card:#FFFFFF;--rule:#DEDAD0;--ink:#111827;--sub:#4B5563;--red:#D9381E;--blue:#0F52BA;--jade:#0D9488;--amber:#B45309}
+:root.dark{color-scheme:dark;--paper:#101722;--card:#192331;--rule:#394658;--ink:#F7F6F2;--sub:#C2CBD7;--red:#FF8069;--blue:#87B6FF;--jade:#4BD6BE;--amber:#FFC37D}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.7 "Yu Gothic UI","Hiragino Sans","Meiryo",sans-serif;overflow-wrap:anywhere}
+main,header,footer{width:min(1120px,92%);margin:auto}
+header,footer,.row,.brand,.chips,.heading{display:flex;align-items:center;gap:12px}
+header,footer,.heading{justify-content:space-between}
+header{padding:19px 0;border-bottom:1px solid var(--ink)}
+.brand,.kicker,.badge,.number,output,footer{font:700 13px/1.4 ui-monospace,Consolas,monospace;letter-spacing:.075em}
+.brand{font-size:17px;letter-spacing:.04em;gap:8px}
+svg{width:34px;color:var(--red)}
+.badge{margin-left:auto;color:var(--ink);font-size:11px}
+.badge:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--jade);margin-right:7px}
+button{font:inherit;font-size:14px;font-weight:700;line-height:1.5;color:var(--ink);background:var(--card);border:1px solid var(--rule);border-radius:7px;padding:12px 14px;cursor:pointer;min-height:44px}
+button:hover:enabled,button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+button:disabled{opacity:.55;cursor:wait}
+#theme{font-size:13px;padding:6px 10px;min-height:36px}
+.cover,.studio,.columns,.bets,.post{display:grid;gap:clamp(20px,3.5vw,48px);align-items:center}
+.cover{grid-template-columns:auto 1.25fr 1fr;padding:42px 0}
+.cover>*,.studio>*,.columns>*,.post>*,.bets>*{min-width:0}
+.seal{color:var(--red);font:900 clamp(44px,5.6vw,76px)/1 "Arial Black",Arial,sans-serif;letter-spacing:-.045em;border:4px solid;box-shadow:inset 0 0 0 4px var(--paper),inset 0 0 0 5px var(--red);border-radius:9px;padding:18px 20px;transform:rotate(-3deg);justify-self:start}
+h1,h2,h3,p,blockquote{margin:0}
+h1,h2,h3{line-height:1.35;text-wrap:balance}
+h1{font-size:clamp(28px,3vw,43px);letter-spacing:-.035em;margin:7px 0}
+h2{font-size:clamp(23px,2.4vw,32px);letter-spacing:-.03em}
+h3{font-size:19px;margin:5px 0}
+.kicker,.number{color:var(--blue);display:block;margin-bottom:7px}
+#title{font-weight:700}
+#catchcopy{color:var(--sub);margin-top:5px;font-size:15px;text-wrap:pretty}
+blockquote{border-left:3px solid var(--red);padding-left:16px;font-weight:700;text-wrap:balance}
+blockquote .kicker{color:var(--red)}
+.chips{flex-wrap:wrap;gap:6px;margin-top:18px}
+.chips span{background:var(--card);border:1px solid var(--rule);border-radius:4px;font-size:12px;font-weight:700;padding:4px 9px}
+.studio{background:var(--card);border:1px solid var(--rule);border-radius:14px;padding:clamp(18px,3.5vw,44px);grid-template-columns:1.14fr 1fr}
+canvas{display:block;width:100%;height:auto;background:#F7F6F2;border:1px solid #DEDAD0;border-radius:5px;aspect-ratio:1}
+.timeline{margin:22px 0 18px}
+#play{background:var(--ink);color:var(--card);min-width:116px;border-color:transparent}
+output{margin-left:auto;font-variant-numeric:tabular-nums}
+nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:12px 0}
+nav button{padding:8px 0;font-size:13px}
+nav b{display:block;font:700 15px/1.4 ui-monospace,monospace}
+nav [aria-current=true]{color:var(--blue);border-color:currentColor;box-shadow:inset 0 -3px currentColor}
+#save{width:100%;background:var(--blue);color:var(--card);font-size:16px;border:0;padding:16px 4px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.pair button{padding:11px 4px;font-size:13px}
+.note,[role=status],footer{color:var(--sub);font-size:13px;line-height:1.65}
+[role=status]{margin-top:10px;min-height:1.7em}
+.heading{border-top:1px solid var(--ink);margin-top:48px;padding:22px 0}
+.columns{grid-template-columns:1fr 1fr;align-items:start}
+.columns h3{color:var(--blue);margin-bottom:15px}
+.columns>div+div h3{color:var(--amber)}
+article{border-top:1px solid var(--rule);padding:16px 0}
+article p{font-size:15px;color:var(--sub)}
+article strong{display:block;font-size:18px;margin-bottom:5px}
+.bets{grid-template-columns:repeat(3,1fr);align-items:start;margin-top:18px}
+.post{grid-template-columns:1.5fr 1fr;background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:clamp(18px,3vw,36px);margin-top:24px}
+#draft{white-space:pre-wrap}
+.post button{width:100%;margin-bottom:10px}
+#copy{background:var(--ink);color:var(--card);border:0}
+footer{border-top:1px solid var(--rule);padding:20px 0 32px;margin-top:40px;font-size:11px}
+@media(max-width:960px){
+.cover{grid-template-columns:auto 1fr}
+.aside{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:18px}
+.chips{margin:0}
+.studio{gap:20px;grid-template-columns:1fr 1fr}
+}
+@media(max-width:780px){
+.studio,.post{grid-template-columns:minmax(0,1fr)}
+.studio{padding:16px}
+canvas{max-width:520px;justify-self:center}
+.timeline{margin:15px 0}
+.bets{grid-template-columns:1fr;gap:0}
+}
+@media(max-width:600px){
+header{gap:6px;padding:14px 0}.brand{font-size:13px;gap:4px}.badge{font-size:9px;letter-spacing:0}.badge:before{margin-right:4px}
+#theme{font-size:12px;padding:4px 6px}
+svg{width:30px}
+.cover,.aside,.columns{grid-template-columns:minmax(0,1fr)}
+.cover{padding:26px 0;gap:16px}
+.seal{font-size:52px;padding:10px 14px;border-width:3px}
+.chips span{font-size:11px;padding:3px 6px}
+.heading{margin-top:32px}
+.pair button,nav button{font-size:12px}
+#save{font-size:15px}
+}
+</style>
+</head>
+<body>
+<header>
+<div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="currentColor"/><polyline points="3,16 8,16 12,7 17,25 21,12 24,16 29,16" fill="none" stroke="white" stroke-width="2.2" stroke-linejoin="round"/></svg>AI KARTE PUBLIC</div>
+<span class="badge">PUBLIC SAFE</span>
+<button id="theme" aria-pressed="false">ダーク</button>
+</header>
+<main>
+<section class="cover" aria-labelledby="type">
+<div class="seal" id="code"></div>
+<div><span class="kicker" id="name"></span><h1 id="type"></h1><p id="title"></p><p id="catchcopy"></p></div>
+<div class="aside"><blockquote><span class="kicker">AIの本音</span><span id="quote"></span></blockquote><div class="chips" id="chips"></div></div>
+</section>
+<section class="studio" aria-labelledby="studio">
+<canvas id="reelCanvas" width="1080" height="1080" role="img" aria-label="公開用動画のプレビュー"></canvas>
+<div>
+<span class="kicker">01 / SHORT VIDEO　・　1080 × 1080</span>
+<h2 id="studio">Xショート動画スタジオ</h2>
+<p class="note">全5シーン、各3.8秒。見たいカードを選んで静止できます。</p>
+<div class="timeline">
+<div class="row"><button id="play">▶ 再生</button><output id="time" aria-live="off">00.0 / 19.0 s</output></div>
+<nav aria-label="シーンを選択" id="scenes"></nav>
+</div>
+<button id="save">X用ショート動画を保存（19秒）</button>
+<div class="pair"><button id="one">今のカードをPNG保存</button><button id="all">5枚まとめてPNG保存</button></div>
+<p id="status" role="status"></p>
+<p class="note">動画は無音です。PNGの一括保存では、5枚をZIPにまとめます。</p>
+</div>
+</section>
+<section aria-labelledby="preview">
+<div class="heading"><div><span class="kicker">02 / PUBLIC PREVIEW</span><h2 id="preview">強みと、その裏返し</h2></div></div>
+<div class="columns"><div id="strengths"><h3>最大の強み</h3></div><div id="traps"><h3>裏返しの急所</h3></div></div>
+<div class="heading"><div><span class="kicker" id="next"></span><h2 id="plan"></h2></div></div>
+<div class="bets" id="bets"></div>
+</section>
+<section aria-labelledby="postHeading" class="post">
+<div><h2 class="kicker" id="postHeading">03 / Xポスト文</h2><p id="draft" tabindex="0"></p></div>
+<div><button id="copy">Xポスト文をコピー</button><button id="open">Xで投稿画面を開く ↗</button>
+<p class="note">動画やカードは保存してから、Xの投稿画面で添付してください。投稿前に公開内容をご確認ください。</p>
+<p role="status" id="copyStatus"></p></div>
+</section>
+</main>
+<footer><span>AI KARTE PUBLIC</span><span>IQ・EQは会話からの推定です。</span></footer>
+<script id="karute-public-data" type="application/json">__KARUTE_PUBLIC_JSON__</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const {period, nextPeriod, publicShare: p} = JSON.parse($('karute-public-data').textContent);
+const chips = [p.mindType, 'IQ '+p.iqBand, 'EQ '+p.eqBand];
+function add(parent, tag, value, className='') {
+  const el = document.createElement(tag);
+  el.textContent = value;
+  el.className = className;
+  parent.append(el);
+  return el;
+}
+$('code').textContent = p.aiMbtiCode;
+$('name').textContent = period+'　/　'+p.displayName+' の対AI MBTI';
+$('type').textContent = p.aiMbtiName;
+$('title').textContent = p.title;
+$('catchcopy').textContent = p.catchcopy;
+$('quote').textContent = p.quoteFromAi;
+$('plan').textContent = p.plan2027Theme;
+$('next').textContent = nextPeriod+'年の勝負手　/　3つの賭け';
+chips.forEach(value => add($('chips'), 'span', value));
+for (const [id, items] of [['strengths',p.topStrengths],['traps',p.topTraps],['bets',p.betsShort]]) {
+  items.forEach((item,i) => {
+    const article = add($(id),'article','');
+    if (id==='bets') add(article,'span','BET 0'+(i+1),'number');
+    add(article,'strong',item.title);
+    add(article,'p',item.detail || item.action);
+  });
+}
+$('theme').onclick = () => {
+  const dark = document.documentElement.classList.toggle('dark');
+  $('theme').textContent = dark ? 'ライト' : 'ダーク';
+  $('theme').setAttribute('aria-pressed',String(dark));
+};
+const body = p.xShare.postText.trim();
+const seen = new Set(Array.from(body.matchAll(/[#＃]([\p{L}\p{N}_ー]+)/gu), m=>m[1].toLowerCase()));
+const tags = [];
+for (const raw of p.xShare.hashtags) {
+  const tag = raw.trim().replace(/^[#＃]+/,'').trim();
+  if (tag && !seen.has(tag.toLowerCase())) {
+    tags.push('#'+tag);
+    seen.add(tag.toLowerCase());
+  }
+}
+const draft = [body,tags.join(' ')].filter(Boolean).join('\n\n');
+$('draft').textContent = draft;
+$('copy').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(draft);
+    $('copyStatus').textContent = 'ポスト文をコピーしました。';
+  } catch {
+    const range = document.createRange();
+    range.selectNodeContents($('draft'));
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    $('copyStatus').textContent = '選択したポスト文を手動でコピーしてください。';
+  }
+};
+$('open').onclick = () => {
+  const url = new URL('https:'+'//x.com/intent/post');
+  url.searchParams.set('text', draft);
+  window.open(url.href, '_blank', 'noopener,noreferrer');
+};
+const canvas = $('reelCanvas');
+const view = canvas.getContext('2d', {alpha:false});
+const ink='#111827', sub='#4B5563', paper='#F7F6F2', white='#FFFFFF', rule='#DEDAD0';
+const red='#D9381E', blue='#0F52BA', jade='#0D9488', amber='#B45309';
+const jp = '"Yu Gothic UI", "Hiragino Sans", "Meiryo", sans-serif';
+const sceneSeconds=3.8, entrance=0.45;
+function card(index) {
+  const sheet = document.createElement('canvas');
+  sheet.width=sheet.height=1080;
+  const c = sheet.getContext('2d');
+  c.textBaseline='middle';
+  function rect(x,y,w,h,color) {
+    c.fillStyle=color;
+    c.fillRect(x,y,w,h);
+  }
+  function line(points,color,width=3,fill='') {
+    c.beginPath();
+    points.forEach(([x,y],i)=>i ? c.lineTo(x,y) : c.moveTo(x,y));
+    if (fill) {c.fillStyle=fill;c.fill()}
+    c.lineWidth=width;
+    c.strokeStyle=color;
+    c.stroke();
+  }
+  function label(value,x,y,size,width,color=ink,align='left',weight=700) {
+    c.font=weight+' '+size+'px '+jp;
+    c.textAlign=align;
+    c.fillStyle=color;
+    c.fillText(value,x,y,width);
+  }
+  function paragraph(value,x,y,w,h,size,color=ink,weight=600,center=false) {
+    const text=value.replace(/\s+/g,' ');
+    function wrap(limit) {
+      const lines=[''];
+      for (const ch of text) {
+        const last=lines.length-1;
+        if (c.measureText(lines[last]+ch).width>limit && !'、。）」！？ー・'.includes(ch)) lines.push(ch);
+        else lines[last]+=ch;
+      }
+      return lines;
+    }
+    let rows;
+    for (;size>=16;size--) {
+      c.font=weight+' '+size+'px '+jp;
+      rows=wrap(w);
+      if (rows.length*size*1.35<=h) break;
+    }
+    if (rows.length>1) {
+      const balanced=wrap(Math.min(w,c.measureText(text).width/rows.length+size));
+      if (balanced.length===rows.length) rows=balanced;
+    }
+    rows.forEach((row,i)=>label(row,center ? x+w/2 : x,
+      y+h/2+(i-(rows.length-1)/2)*size*1.35,size,w,color,center?'center':'left',weight));
+  }
+  function heading(title) {label(title,60,175,59,960)}
+  function profile() {
+    label('対AI MBTI',540,177,42,940,ink,'center');
+    c.save();
+    c.translate(540,364);
+    c.rotate(-.033);
+    c.strokeStyle=red;
+    c.lineWidth=9;
+    c.strokeRect(-406,-130,812,260);
+    c.lineWidth=2;
+    c.strokeRect(-394,-118,788,236);
+    c.fillStyle=red;
+    c.font='900 218px Arial, sans-serif';
+    c.fillText(p.aiMbtiCode,0,14,748);
+    c.restore();
+    label(p.aiMbtiName,540,593,73,944,ink,'center',900);
+    label(p.title,540,674,41,950,blue,'center');
+    paragraph(p.catchcopy,77,727,926,119,42,ink,600,true);
+    chips.forEach((chip,i)=>{
+      rect(60+i*324,875,312,79,white);
+      label(chip,216+i*324,914,31,285,ink,'center');
+    });
+  }
+  function axes() {
+    heading('対AIスタイルの4軸');
+    p.axes.forEach((a,i)=>{
+      const y=282+i*118;
+      const left=a.scoreLeft, right=Math.round((100-left)*10)/10;
+      label(a.leftCode+'  '+a.leftLabel+'  '+left+'%',60,y,36,470,left>=50?blue:sub);
+      label(right+'%  '+a.rightLabel+'  '+a.rightCode,1020,y,36,470,left<50?jade:sub,'right');
+      rect(60,y+36,960,20,'#DEDAD0');
+      rect(60,y+36,left*9.6,20,left>=50?blue:'#ABBEDE');
+      rect(60+left*9.6,y+36,right*9.6,20,left<50?jade:'#9BD4CB');
+      rect(538,y+28,4,36,ink);
+    });
+    rect(60,749,960,213,white);
+    rect(60,749,8,213,red);
+    label('AIの本音メモ',96,791,31,860,red);
+    paragraph(p.quoteFromAi,96,816,888,129,39);
+  }
+  function radar() {
+    heading('得意な知能と関心テーマ');
+    const point=(i,r)=>[302+Math.sin(i*Math.PI/3)*r,479-Math.cos(i*Math.PI/3)*r];
+    const polygon=r=>Array.from({length:7},(_,i)=>point(i,r));
+    for (let r=38;r<=152;r+=38) line(polygon(r),rule);
+    for (let i=0;i<6;i++) line([[302,479],point(i,152)],rule,2);
+    const data=p.radar6.map((d,i)=>point(i,d.score*1.52));
+    line([...data,data[0]],blue,5,'rgba(15,82,186,.13)');
+    const labels=[[302,267],[487,354],[487,605],[302,685],[117,605],[117,354]];
+    p.radar6.forEach((d,i)=>{
+      const [x,y]=labels[i];
+      rect(data[i][0]-6,data[i][1]-6,12,12,blue);
+      label(d.label,x,y-18,27,182,ink,'center');
+      label(d.score,x,y+17,32,170,blue,'center',800);
+    });
+    rect(605,246,415,480,white);
+    label('よく話したテーマ',632,294,32,360,sub);
+    p.topThemes.forEach((d,i)=>{
+      const y=376+i*93;
+      label(d.label,632,y,31,276);
+      label(d.share+'%',994,y,31,78,blue,'right');
+      rect(632,y+28,362,11,rule);
+      rect(632,y+28,3.62*d.share,11,blue);
+    });
+    label('ピーク時間帯',60,795,32,220,jade);
+    label(p.peakWindow,1020,795,33,708,ink,'right');
+    const wave=p.hourlyActivity.map((n,i)=>[64+i*41.4,934-n]);
+    line([[64,934],...wave,[1016,934]],jade,4,'rgba(13,148,136,.12)');
+    ['0時','6時','12時','18時','23時'].forEach((t,i)=>label(t,60+i*240,960,23,100,sub,i===4?'right':i?'center':'left'));
+  }
+  function balance() {
+    heading('最大の強み と 裏返しの急所');
+    [p.topStrengths,p.topTraps].forEach((items,col)=>{
+      const x=60+col*492, color=col?amber:blue;
+      label(col?'裏返しの急所':'最大の強み',x,281,40,460,color);
+      items.forEach((item,i)=>{
+        const y=332+i*328;
+        rect(x,y,468,306,white);
+        rect(x,y,468,7,color);
+        label('0'+(i+1),x+24,y+48,28,400,color);
+        label(item.title,x+24,y+104,39,420);
+        paragraph(item.detail,x+24,y+144,420,142,32,sub);
+      });
+    });
+  }
+  function strategy() {
+    heading(nextPeriod+'年の勝負手');
+    label(p.plan2027Theme,60,270,48,960,red);
+    p.betsShort.forEach((bet,i)=>{
+      const y=334+i*147;
+      rect(60,y,960,136,white);
+      label('0'+(i+1),84,y+47,39,74,blue);
+      label(bet.title,168,y+44,38,822);
+      paragraph(bet.action,168,y+66,820,63,30,sub);
+    });
+    [p.delegateShort,p.keepHumanShort].forEach((value,i)=>{
+      const x=60+i*492;
+      label(i?'人間が握る':'AIに丸投げ',x,829,36,455,i?amber:jade);
+      paragraph(value,x,868,464,98,33);
+    });
+  }
+  line([[60,72],[76,72],[89,49],[105,95],[116,62],[124,72],[138,72]],red,6);
+  label('AI KARTE',160,73,32,210);
+  label(p.displayName+'　/　'+period,1020,73,29,650,sub,'right');
+  rect(60,115,960,2,rule);
+  [profile,axes,radar,balance,strategy][index]();
+  rect(60,997,960,2,rule);
+  label('対AI MBTI   /   '+p.aiMbtiCode,60,1036,25,640,sub);
+  label('0'+(index+1)+'   /   05',1020,1036,27,245,red,'right');
+  return sheet;
+}
+const cards=Array.from({length:5},(_,i)=>card(i));
+const duration=sceneSeconds*cards.length;
+function draw(context,index,progress,alpha=1) {
+  context.fillStyle=paper;
+  context.fillRect(0,0,1080,1080);
+  context.globalAlpha=alpha;
+  context.drawImage(cards[index],0,Math.round(26*(1-alpha)));
+  context.globalAlpha=1;
+  context.fillStyle=rule;
+  context.fillRect(0,0,1080,12);
+  context.fillStyle=red;
+  context.fillRect(0,0,1080*progress,12);
+}
+let position=0, current=-1, frame=0, start=0, recorder=null;
+const jumps=['タイプ','4軸','知能','強み','勝負手'].map((title,i)=>{
+  const button=add($('scenes'),'button','');
+  add(button,'b','0'+(i+1));
+  add(button,'span',title);
+  button.onclick=()=>{pause();show(i*sceneSeconds,true)};
+  return button;
+});
+function show(seconds,still=false) {
+  position=Math.min(seconds,duration);
+  const index=Math.min(4,Math.floor(position/sceneSeconds+1e-8));
+  const t=Math.max(0,Math.min(1,(position-index*sceneSeconds)/entrance));
+  draw(view,index,position/duration,still?1:1-(1-t)**3);
+  $('time').textContent=position.toFixed(1).padStart(4,'0')+' / 19.0 s';
+  if (current!==index) {
+    current=index;
+    jumps.forEach((button,i)=>button.setAttribute('aria-current',String(i===index)));
+    canvas.setAttribute('aria-label','カード '+(index+1)+'、'+jumps[index].lastChild.textContent);
+  }
+}
+function pause() {
+  cancelAnimationFrame(frame);
+  frame=0;
+  $('play').textContent='▶ 再生';
+}
+function tick(now) {
+  show(Math.max(0,(now-start)/1000));
+  if (recorder) $('status').textContent='動画を作成中　'+Math.floor(position/duration*100)+'%　この画面を開いたままお待ちください。';
+  if (position<duration) frame=requestAnimationFrame(tick);
+  else {
+    pause();
+    if (recorder && recorder.state==='recording') recorder.stop();
+  }
+}
+function play(from) {
+  start=performance.now()-from*1000;
+  $('play').textContent='Ⅱ 一時停止';
+  frame=requestAnimationFrame(tick);
+}
+$('play').onclick=()=>{
+  if (frame) {pause();show(position,true)}
+  else play(position>=duration?0:position);
+};
+show(0,true);
+function download(blob,name) {
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement('a');
+  link.href=url;
+  link.download=name;
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+function zipCards(files) {
+  const local=[], central=[];
+  let offset=0, directorySize=0;
+  function header(length,signature) {
+    const bytes=new DataView(new ArrayBuffer(length));
+    bytes.setUint32(0,signature,true);
+    return bytes;
+  }
+  for (const {name,data} of files) {
+    const filename=new TextEncoder().encode(name);
+    let crc=-1;
+    for (const byte of data) {
+      crc^=byte;
+      for (let bit=0;bit<8;bit++) crc=(crc>>>1)^((crc&1)?0xedb88320:0);
+    }
+    const entry=header(30,0x04034b50);
+    entry.setUint16(4,20,true);
+    entry.setUint16(12,33,true);
+    entry.setUint32(14,~crc,true);
+    entry.setUint32(18,data.length,true);
+    entry.setUint32(22,data.length,true);
+    entry.setUint16(26,filename.length,true);
+    local.push(entry,filename,data);
+    const record=header(46,0x02014b50);
+    record.setUint16(4,20,true);
+    new Uint8Array(record.buffer,6,26).set(new Uint8Array(entry.buffer,4));
+    record.setUint32(42,offset,true);
+    central.push(record,filename);
+    directorySize+=record.byteLength+filename.length;
+    offset+=entry.byteLength+filename.length+data.length;
+  }
+  const end=header(22,0x06054b50);
+  end.setUint16(8,files.length,true);
+  end.setUint16(10,files.length,true);
+  end.setUint32(12,directorySize,true);
+  end.setUint32(16,offset,true);
+  return new Blob([...local,...central,end],{type:'application/zip'});
+}
+async function png(indices) {
+  const files=[];
+  const image=document.createElement('canvas');
+  image.width=image.height=1080;
+  const context=image.getContext('2d');
+  for (const i of indices) {
+    draw(context,i,(i+1)/5);
+    const blob=await new Promise(resolve=>image.toBlob(resolve,'image/png'));
+    if (!blob) { $('status').textContent='PNGを保存できませんでした。もう一度お試しください。';return }
+    const name='card-0'+(i+1)+'.png';
+    if (indices.length===1) download(blob,name);
+    else files.push({name,data:new Uint8Array(await blob.arrayBuffer())});
+  }
+  if (files.length) download(zipCards(files),'ai-karute-'+period+'-cards.zip');
+  $('status').textContent=files.length?'PNG 5枚のZIP保存を開始しました。':'PNGの保存を開始しました。';
+}
+$('one').onclick=()=>png([current]);
+$('all').onclick=async ()=>{
+  $('all').disabled=true;
+  $('status').textContent='5枚のPNGをZIPにまとめています。';
+  try { await png([0,1,2,3,4]) }
+  catch { $('status').textContent='一括保存できませんでした。各カードを個別に保存してください。' }
+  finally { $('all').disabled=!!recorder }
+};
+const fallback='このブラウザでは動画を保存できません。PNG保存ボタンからカードを保存してください。';
+const canRecord=canvas.captureStream && window.MediaRecorder;
+if (!canRecord) $('status').textContent=fallback;
+function lock(value) {
+  for (const button of document.querySelectorAll('.studio button')) button.disabled=value;
+}
+$('save').onclick=()=>{
+  if (!canRecord) { $('status').textContent=fallback;return }
+  pause();
+  let stream;
+  const chunks=[];
+  let failed=false;
+  function finish() {
+    if (stream) stream.getTracks().forEach(track=>track.stop());
+    pause();
+    recorder=null;
+    lock(false);
+    show(position,true);
+  }
+  try {
+    show(0);
+    stream=canvas.captureStream(30);
+    for (const mimeType of ['video/mp4;codecs=avc1.42E020','video/mp4','video/webm;codecs=vp9','video/webm']) {
+      if (!MediaRecorder.isTypeSupported(mimeType)) continue;
+      try {
+        recorder=new MediaRecorder(stream,{mimeType,videoBitsPerSecond:8000000});
+        break;
+      } catch { continue }
+    }
+    if (!recorder) throw new Error();
+    recorder.ondataavailable=e=>{if(e.data.size) chunks.push(e.data)};
+    recorder.onerror=()=>{failed=true};
+    recorder.onstop=()=>{
+      const mime=recorder.mimeType || chunks[0]?.type || '';
+      const ext=mime.includes('mp4')?'mp4':'webm';
+      finish();
+      if (failed || !chunks.length || position<duration) { $('status').textContent=fallback;return }
+      download(new Blob(chunks,{type:mime}),'ai-karute-'+period+'-x.'+ext);
+      $('status').textContent=ext.toUpperCase()+'の保存を開始しました。';
+    };
+    lock(true);
+    recorder.start();
+    play(0);
+  } catch {
+    finish();
+    $('status').textContent=fallback;
+  }
+};
+document.addEventListener('visibilitychange',()=>{
+  if (!document.hidden) return;
+  if (recorder && recorder.state==='recording') recorder.stop();
+  else if (frame) {pause();show(position,true)}
+});
+</script>
+</body>
+</html>
