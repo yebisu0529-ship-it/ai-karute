@@ -10,8 +10,8 @@
   --paper:#F7F6F2; --card:#FFFFFF; --line:#DEDAD0; --ink:#111827; --sub:#4B5563;
   --red:#D9381E; --blue:#0F52BA; --jade:#0D9488; --amber:#B45309;
   --soft:#EDF3FC; --sea:#EBF7F5; --sand:#FFF6EB;
-  --serif:"Yu Mincho","Hiragino Mincho ProN","Noto Serif CJK JP",serif;
-  --gap:18px; --pad:21px; --space:36px;
+  --sans:"Noto Sans JP","BIZ UDPGothic","Hiragino Kaku Gothic ProN","Hiragino Sans","Meiryo",sans-serif;
+  --gap:22px; --pad:26px; --space:42px;
 }
 @media screen {
   :root.night {
@@ -23,23 +23,22 @@
 }
 * { box-sizing:border-box; min-width:0 }
 body {
-  margin:0; background:var(--paper); color:var(--ink); font:16px/1.85 "Yu Gothic Medium",
-    "Hiragino Sans","Noto Sans CJK JP",Meiryo,sans-serif;
-  overflow-wrap:anywhere; line-break:strict; font-variant-numeric:tabular-nums;
+  margin:0; background:var(--paper); color:var(--ink); font:16.5px/1.95 var(--sans);
+  letter-spacing:.02em; overflow-wrap:anywhere; line-break:strict; font-variant-numeric:tabular-nums;
 }
 h1,h2,h3,h4,p,ul,blockquote,figure,dl,dd { margin:0 }
-h1,h2,h3,h4 { line-height:1.42; text-wrap:pretty }
-h1,h2,.headline,.feature { font-family:var(--serif); font-weight:700; letter-spacing:.025em }
-h1 { font-size:clamp(1.85rem,4.5vw,3.25rem) }
-h2 { font-size:clamp(1.48rem,3vw,2.25rem) }
-h3 { font-size:1.22em; margin:var(--space) 0 .8em; display:flex; align-items:center; gap:.7em }
+h1,h2,h3,h4 { line-height:1.52; text-wrap:pretty }
+h1,h2,.headline,.feature { font-family:var(--sans); font-weight:800; letter-spacing:.02em }
+h1 { font-size:clamp(1.85rem,4.5vw,3.1rem) }
+h2 { font-size:clamp(1.42rem,2.8vw,2.1rem) }
+h3 { font-size:1.2em; margin:var(--space) 0 .9em; display:flex; align-items:center; gap:.7em }
 h3::before { content:""; width:.32em; height:1em; flex:none; background:var(--blue) }
 h3::after { content:""; height:1px; background:var(--line); flex:auto }
-h4 { font-size:1.08em; margin-bottom:.48em }
-p + p, ul, .note, .field { margin-top:.55em }
-ul { padding-left:1.2em }
+h4 { font-size:1.06em; margin-bottom:.52em }
+p + p, ul, .note, .field { margin-top:.75em }
+ul { padding-left:1.25em }
 li::marker { color:var(--blue) }
-li + li { margin-top:.28em }
+li + li { margin-top:.45em }
 button,a { color:inherit; font:inherit; font-weight:bold; cursor:pointer }
 button { background:var(--card); border:1px solid var(--line); padding:.55em 1em; border-radius:6px }
 button:hover,a:hover { color:var(--blue); border-color:var(--blue) }
@@ -94,23 +93,23 @@ main { padding-bottom:90px }
 .warn { background:var(--sand); border-color:transparent }
 .warn h4,.warn li::marker,.negative b { color:var(--amber) }
 .field b { margin-right:.65em }
-blockquote { position:relative; margin:var(--gap) 0 0 2em; padding:.9em 1.25em; border-radius:12px; background:var(--soft) }
+blockquote { position:relative; margin:var(--gap) 0 0 2em; padding:1.05em 1.35em; line-height:1.88; border-radius:12px; background:var(--soft) }
 blockquote::before { position:absolute; left:-.85em; top:1em; content:""; border-top:.8em solid var(--soft); border-left:1em solid transparent }
 .poles,.score-line { display:flex; align-items:baseline; justify-content:space-between; gap:.5em; font-weight:bold; line-height:1.45 }
 .poles span:last-child { text-align:right }
-.score { font:bold 1.35em Arial,sans-serif }
+.score { font:bold 1.35em Arial,sans-serif; white-space:nowrap; flex:none }
 .gauge { margin:.45em 0 .75em }
 .track { height:5px; background:var(--line); margin:.45em 0 .7em }
 .track div { height:100%; background:var(--blue) }
 .radar-card { display:grid; grid-template-columns:45% 1fr; gap:var(--gap); align-items:center; background:var(--soft); border:none }
 .radar-card svg { max-height:310px }
-.radar-card h4 { font:700 1.45em/1.45 var(--serif) }
-.domain ul { color:var(--sub); font-size:.92em }
-.factor,.topic,.meta-row { display:grid; grid-template-columns:31% 1fr; align-items:center; gap:var(--gap); border-bottom:1px solid var(--line); padding:.85em 0 }
+.radar-card h4 { font:800 1.38em/1.5 var(--sans) }
+.domain ul { color:var(--sub); font-size:.93em; line-height:1.85 }
+.factor,.topic,.meta-row { display:grid; grid-template-columns:31% 1fr; align-items:center; gap:var(--gap); border-bottom:1px solid var(--line); padding:1.1em 0 }
 .factor .gauge { margin-bottom:0 }
-.factor h4 { margin-bottom:.25em; color:var(--blue) }
+.factor h4 { margin-bottom:.3em; color:var(--blue) }
 .topic .track { margin-bottom:0 }
-.phase-row { border-left:2px solid var(--line); position:relative; margin-left:.45em; padding:0 0 1.1em 1.4em }
+.phase-row { border-left:2px solid var(--line); position:relative; margin-left:.45em; padding:0 0 1.35em 1.5em }
 .phase-row::before { content:""; position:absolute; left:calc(-.4em - 1px); top:.3em; width:.8em; height:.8em; border-radius:50%; background:var(--blue) }
 .phase-row h4 { margin-bottom:.25em }
 .phase-row h4 span { margin-right:1em; color:var(--blue) }
@@ -123,14 +122,14 @@ blockquote::before { position:absolute; left:-.85em; top:1em; content:""; border
 .bet-card { border-top-color:var(--blue) }
 .bet-card .serial { display:block; margin-bottom:.8em; color:var(--blue) }
 table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:.95em }
-th,td { text-align:left; vertical-align:top; padding:.78em; border-bottom:1px solid var(--line) }
+th,td { text-align:left; vertical-align:top; padding:.95em 1em; line-height:1.85; border-bottom:1px solid var(--line) }
 th { background:var(--soft); color:var(--blue) }
 th:first-child { width:21% }
 td:first-child { font-weight:bold }
 .jung th:nth-child(2) { width:20% }
 .weeks th:nth-child(2) { width:20% }
 .prompt { margin-top:var(--space); padding:calc(1.35 * var(--pad)); background:var(--soft); border:1px solid var(--blue) }
-.prompt p { white-space:pre-wrap; font-size:1.1em; line-height:1.9; margin-top:1em; user-select:all }
+.prompt p { white-space:pre-wrap; font-size:1.05em; line-height:2.0; margin-top:1em; user-select:all }
 .prompt h4 { margin:0 }
 .meta-row { grid-template-columns:18% 1fr; align-items:start }
 .meta-row dt { color:var(--sub); font-weight:bold }
@@ -173,80 +172,57 @@ footer { border-top:2px solid var(--ink); padding-top:1em; margin-top:var(--spac
   td::before { content:attr(data-label); color:var(--blue); font-weight:bold }
   .meta-row { grid-template-columns:1fr; gap:4px }
 }
-@page { size: A4 portrait; margin: 9mm 10mm 11mm 10mm; }
+@page { size: A4 portrait; margin: 13mm 14mm 15mm 14mm; }
 @page {
   @bottom-left { content:"AI KARTE REPORT　 /　 本人専用"; font:bold 7.5pt sans-serif; color:#4B5563; letter-spacing:.08em }
   @bottom-right { content:counter(page) "　/　" counter(pages); font:bold 8pt Arial,sans-serif; color:#4B5563 }
 }
 @media print {
-  :root { --gap:2.2mm; --pad:2.2mm; --space:2.8mm }
+  :root { --gap:4.2mm; --pad:4.8mm; --space:6.5mm }
   html, body { background: #FFFFFF !important; color: #111827 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  body { font-size:7.6pt; line-height:1.36 }
+  body { font-size:10pt; line-height:1.82; letter-spacing:.015em; orphans:3; widows:3 }
   main { max-width:none; padding:0 }
   header,nav,button { display:none }
-  .chapter { margin:0; break-before:page; page-break-before:always }
-  .sheet { margin:2.5mm 0 0; break-before:auto; page-break-before:auto }
+  .chapter { margin:9.5mm 0 0; break-before:auto; page-break-before:auto }
+  #chapter-1 { margin-top:0; break-before:page; page-break-before:always }
+  .sheet { margin:6mm 0 0; break-before:auto; page-break-before:auto }
   .chapter-header,h3,h4,.eyebrow { break-after:avoid; page-break-after:avoid }
-  .card, .chart-box, .loop-card, .phase-row, .bet-card, .week-row, .axis-card, .radar-card, .talent-card, tr,
+  .chapter-header, .card, .chart-box, .loop-card, .phase-row, .bet-card, .week-row, .axis-card, .radar-card, .talent-card, tr,
   .topic,.factor,.meta-row,blockquote,.prompt,li { break-inside:avoid; page-break-inside:avoid }
-  .cover { --space:4.5mm; border:0; border-top:4pt solid var(--ink); padding:2.5mm 0 0; font-size:9.3pt; line-height:1.62 }
-  .identity { margin:4mm 0 }
+  .cover { --space:5mm; border:0; border-top:4pt solid var(--ink); padding:2mm 0 0; font-size:9.8pt; line-height:1.78 }
+  .identity { margin:4.5mm 0 }
   .stamp strong { font-size:44pt }
-  h1 { font-size:24pt }
+  h1 { font-size:22pt }
   h2 { font-size:15pt }
-  h3 { font-size:1.05em; margin:2.8mm 0 1.6mm }
-  h4 { margin-bottom:.25em }
-  p + p, ul, .note, .field { margin-top:.26em }
-  .headline { font-size:15.5pt; margin:.35em 0 }
-  .stats { font-size:8.6pt }
-  .stats div { padding:2.4mm 2.8mm }
-  .cover .callout { margin-top:4mm; padding:3.5mm }
-  .cover .field { margin-top:3.5mm }
-  .chapter-header { padding:.35em 0; margin-bottom:2.2mm }
-  .number { font-size:2.1em }
-  blockquote { margin-top:2mm; padding:2mm 3.5mm }
-  .radar-card { grid-template-columns:36% 1fr; padding:2.4mm }
-  .radar-card svg { max-height:38mm }
-  .domain ul { font-size:7.2pt }
-  .domain li + li { margin-top:.08em }
-  .score { font-size:1.15em }
-  .track { margin:.25em 0 .4em }
-  .gauge { margin:.2em 0 .35em }
-  .factor { padding:.42em 0; grid-template-columns:27% 1fr }
-  .topic { padding:.36em 0; grid-template-columns:28% 1fr }
-  .phase-row { padding-bottom:.42em }
-  .phase-row h4 { margin-bottom:.08em }
-  .jung th,.jung td,th,td { padding:.38em .5em; font-size:7.4pt }
-  .talent-card .field { margin-top:.2em }
-  .chapter.compact { --space:2.5mm; --gap:2mm; --pad:2mm; line-height:1.34; font-size:7.5pt }
-  .compact .field { margin-top:.2em }
-  .compact .topic { padding:.28em 0 }
-  .compact .phase-row { padding-bottom:.38em }
-  .compact li + li { margin-top:.08em }
-  #chapter-2 { --pad:1.7mm; --gap:1.6mm; --space:1.9mm; font-size:7.05pt; line-height:1.29 }
-  #chapter-2 .radar-card { padding:1.8mm }
-  #chapter-2 .radar-card svg { max-height:31mm }
-  #chapter-2 .domain ul { font-size:6.8pt }
-  #chapter-2 .topic { padding:.24em 0 }
-  #chapter-2 .sheet { margin-top:1.8mm }
-  #chapter-2 .spaced { margin-top:1.6mm }
-  #chapter-3 { break-before:page; page-break-before:always; font-size:7.0pt; line-height:1.28; --gap:1.6mm; --pad:1.7mm; --space:1.8mm }
-  #chapter-3 .factor { padding:.26em 0 }
-  #chapter-3 .jung th, #chapter-3 .jung td { padding:.28em .42em; font-size:6.9pt }
-  #chapter-3 .sheet { margin-top:1.8mm }
-  #chapter-3 .talent-card .field { margin-top:.14em }
-  #chapter-4 { font-size:7.35pt; line-height:1.32; --space:2.2mm; --gap:1.8mm; --pad:1.9mm }
-  #chapter-4 .chart-box { border:0; padding:0; margin-top:2mm }
-  #chapter-4 .topic { padding:.24em 0 }
-  .charts svg { max-height:24mm }
-  .chart-box p { margin-top:.2em }
-  #chapter-6 { font-size:8.1pt; line-height:1.42; --space:3.5mm; --gap:2.5mm; --pad:2.8mm }
-  .feature { font-size:1.65em; margin-bottom:.25em }
-  .north { margin-bottom:.35em }
-  #chapter-7 { font-size:8.8pt; line-height:1.5; --space:4mm; --pad:3.5mm }
-  .weeks th,.weeks td { padding:.55em .6em; font-size:8.3pt }
-  .prompt p { font-size:9.3pt; line-height:1.65; margin-top:.6em }
-  .meta-row { padding:.5em 0 }
+  h3 { font-size:11pt; margin:6mm 0 3mm }
+  h4 { font-size:10.3pt; margin-bottom:.42em }
+  p + p, ul, .note, .field { margin-top:.55em }
+  li + li { margin-top:.32em }
+  .headline { font-size:15pt; margin:.4em 0 }
+  .stats { font-size:9pt }
+  .stats div { padding:3mm 3.2mm }
+  .cover .callout { margin-top:4.5mm; padding:4.2mm }
+  .cover .field { margin-top:4mm }
+  .chapter-header { padding:.5em 0; margin-bottom:4mm }
+  .number { font-size:2.2em }
+  blockquote { margin-top:4mm; padding:3.5mm 4.5mm; line-height:1.8 }
+  .radar-card { grid-template-columns:38% 1fr; padding:4.2mm }
+  .radar-card svg { max-height:46mm }
+  .domain ul { font-size:9.2pt; line-height:1.75 }
+  .score { font-size:1.2em }
+  .track { margin:.35em 0 .55em }
+  .gauge { margin:.3em 0 .5em }
+  .factor,.topic { padding:.72em 0 }
+  .phase-row { padding-bottom:.82em }
+  .phase-row h4 { margin-bottom:.2em }
+  .jung th,.jung td,th,td { padding:.72em .8em; font-size:9.4pt; line-height:1.76 }
+  .talent-card .field { margin-top:.38em }
+  .charts svg { max-height:30mm }
+  .chart-box p { margin-top:.45em }
+  .feature { font-size:1.55em; margin-bottom:.3em }
+  .north { margin-bottom:.45em }
+  .prompt p { font-size:9.8pt; line-height:1.9; margin-top:.7em }
+  .meta-row { padding:.7em 0 }
 }
 </style>
 </head>

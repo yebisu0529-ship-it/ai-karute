@@ -110,6 +110,34 @@ class RenderVideoTest(unittest.TestCase):
                 self.assertLessEqual(right, 50 + width)
                 self.assertLessEqual(bottom, 50 + height)
 
+    @unittest.skipUnless(render_video.Image, "Pillow is required for typography check")
+    def test_proportional_font_and_line_spacing(self):
+        from PIL import Image, ImageDraw
+
+        try:
+            fonts = render_video.Typography()
+        except OSError as exc:
+            self.skipTest(str(exc))
+        regular_name = fonts.font(28, bold=False).getname()[0]
+        self.assertNotEqual(regular_name, "BIZ UDGothic")
+        image = Image.new("L", (500, 180), 0)
+        draw = ImageDraw.Draw(image)
+        fonts.text(draw, (20, 20, 280, 140), "視認性と行間を広げて読みやすく整えた二行のテスト文。", 28, 255, lines=2, bold=False)
+        rows = [any(image.getpixel((x, y)) > 16 for x in range(500)) for y in range(180)]
+        bands = []
+        start = None
+        for y, inked in enumerate(rows):
+            if inked and start is None:
+                start = y
+            elif not inked and start is not None:
+                bands.append((start, y - 1))
+                start = None
+        if start is not None:
+            bands.append((start, len(rows) - 1))
+        self.assertEqual(len(bands), 2, bands)
+        gap = bands[1][0] - bands[0][1] - 1
+        self.assertGreaterEqual(gap, 12, f"Expected generous gap between lines, got {gap}px ({bands})")
+
     @unittest.skipUnless(render_video.Image, "Pillow is required for frame comparison")
     def test_motion_and_hold_in_all_scenes(self):
         data = json.loads(SAMPLE.read_text(encoding="utf-8"))

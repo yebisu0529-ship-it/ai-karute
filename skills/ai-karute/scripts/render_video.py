@@ -27,17 +27,18 @@ PAPER, WHITE, LINE = "#F7F6F2", "#FFFFFF", "#D9D5CC"
 INK, MUTED = "#111827", "#4B5563"
 RED, BLUE, JADE, AMBER = "#D9381E", "#0F52BA", "#087A6C", "#B45309"
 FALLBACK = "HTML内蔵の動画保存ボタンからダウンロードできます"
-FONT_PAIRS = [
-    ("C:/Windows/Fonts/BIZ-UDGothicB.ttc", "C:/Windows/Fonts/BIZ-UDGothicR.ttc"),
-    ("C:/Windows/Fonts/YuGothB.ttc", "C:/Windows/Fonts/YuGothM.ttc"),
-    ("C:/Windows/Fonts/meiryob.ttc", "C:/Windows/Fonts/meiryo.ttc"),
-    ("/System/Library/Fonts/ヒラギノ角ゴシック W6.ttc", "/System/Library/Fonts/ヒラギノ角ゴシック W3.ttc"),
-    ("/System/Library/Fonts/ヒラギノ角ゴシック W6.ttc", "/System/Library/Fonts/ヒラギノ角ゴシック W4.ttc"),
-    ("/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc", "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"),
-    ("/usr/share/fonts/noto-cjk/NotoSansCJK-Bold.ttc", "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc"),
-    ("/usr/share/fonts/google-noto-sans-cjk-fonts/NotoSansCJK-Bold.ttc", "/usr/share/fonts/google-noto-sans-cjk-fonts/NotoSansCJK-Regular.ttc"),
-    ("NotoSansCJK-Bold.ttc", "NotoSansCJK-Regular.ttc"),
-    ("NotoSansJP-Bold.ttf", "NotoSansJP-Regular.ttf"),
+FONT_SPECS = [
+    (("C:/Windows/Fonts/NotoSansJP-VF.ttf", "Bold"), ("C:/Windows/Fonts/NotoSansJP-VF.ttf", "Medium")),
+    (("C:/Windows/Fonts/BIZ-UDGothicB.ttc", "UDPGothic"), ("C:/Windows/Fonts/BIZ-UDGothicR.ttc", "UDPGothic")),
+    (("C:/Windows/Fonts/meiryob.ttc", "Meiryo"), ("C:/Windows/Fonts/meiryo.ttc", "Meiryo")),
+    (("C:/Windows/Fonts/YuGothB.ttc", None), ("C:/Windows/Fonts/YuGothM.ttc", None)),
+    (("/System/Library/Fonts/ヒラギノ角ゴシック W6.ttc", None), ("/System/Library/Fonts/ヒラギノ角ゴシック W4.ttc", None)),
+    (("/System/Library/Fonts/ヒラギノ角ゴシック W6.ttc", None), ("/System/Library/Fonts/ヒラギノ角ゴシック W3.ttc", None)),
+    (("/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc", None), ("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc", None)),
+    (("/usr/share/fonts/noto-cjk/NotoSansCJK-Bold.ttc", None), ("/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc", None)),
+    (("/usr/share/fonts/google-noto-sans-cjk-fonts/NotoSansCJK-Bold.ttc", None), ("/usr/share/fonts/google-noto-sans-cjk-fonts/NotoSansCJK-Regular.ttc", None)),
+    (("NotoSansCJK-Bold.ttc", None), ("NotoSansCJK-Regular.ttc", None)),
+    (("NotoSansJP-Bold.ttf", None), ("NotoSansJP-Regular.ttf", None)),
 ]
 
 
@@ -46,28 +47,61 @@ def glyph(font, char):
     return mask.size, bytes(mask)
 
 
-def find_face(path):
+def _has_japanese_glyphs(font):
+    missing = glyph(font, "\uffff")
+    return all(glyph(font, char) != missing for char in "日本語あカルテ…")
+
+
+def find_face(path, target=None):
     if not path:
         return None
+    if target:
+        try:
+            font = ImageFont.truetype(path, 28, index=0)
+            names = [n.decode("utf-8", "ignore") if isinstance(n, bytes) else n
+                     for n in (font.get_variation_names() if hasattr(font, "get_variation_names") else ())]
+            if target in names:
+                font.set_variation_by_name(target)
+                if _has_japanese_glyphs(font):
+                    return path, 0, target
+        except (OSError, ValueError):
+            pass
     for index in range(8):
         try:
             font = ImageFont.truetype(path, 28, index=index)
         except (OSError, ValueError):
             break
-        missing = glyph(font, "\uffff")
-        if all(glyph(font, char) != missing for char in "日本語あカルテ…"):
-            return path, index
+        if target and target.lower() not in font.getname()[0].lower():
+            continue
+        if _has_japanese_glyphs(font):
+            return path, index, None
     return None
+
+
+def find_override_faces(path):
+    if not path:
+        return None
+    bold = find_face(path, "Bold")
+    regular = find_face(path, "Medium") or find_face(path, "Regular")
+    if bold or regular:
+        return regular or bold, bold or regular
+    for token in ("UDPGothic", "PGothic", "PMincho"):
+        prop = find_face(path, token)
+        if prop:
+            return prop, prop
+    face = find_face(path)
+    return (face, face) if face else None
 
 
 class Typography:
     def __init__(self):
-        override = find_face(os.getenv("AI_KARUTE_FONT"))
+        override = find_override_faces(os.getenv("AI_KARUTE_FONT"))
         if override:
-            self.faces = (override, override)
+            self.faces = override
         else:
-            for heavy, normal in FONT_PAIRS:
-                bold, regular = find_face(heavy), find_face(normal)
+            for (heavy_path, heavy_target), (normal_path, normal_target) in FONT_SPECS:
+                bold = find_face(heavy_path, heavy_target)
+                regular = find_face(normal_path, normal_target)
                 if bold or regular:
                     self.faces = (regular or bold, bold or regular)
                     break
@@ -79,8 +113,11 @@ class Typography:
 
     def font(self, size, bold=True):
         if (size, bold) not in self.fonts:
-            path, index = self.faces[bold]
-            self.fonts[size, bold] = ImageFont.truetype(path, size, index=index)
+            path, index, variation = self.faces[bold]
+            font = ImageFont.truetype(path, size, index=index)
+            if variation:
+                font.set_variation_by_name(variation)
+            self.fonts[size, bold] = font
         return self.fonts[size, bold]
 
     def clean(self, text, bold):
@@ -107,7 +144,8 @@ class Typography:
             if not rows:
                 continue
             bounds = [draw.textbbox((0, 0), row, font=font) for row in rows]
-            step = max(round(px * 1.25), max(b[3] for b in bounds) - min(b[1] for b in bounds))
+            glyph_h = max(b[3] - b[1] for b in bounds)
+            step = max(round(px * 1.56), glyph_h + round(px * 0.30)) if len(rows) > 1 else 0
             block = (len(rows) - 1) * step + bounds[-1][3] - bounds[0][1]
             if block <= height:
                 break
@@ -143,11 +181,14 @@ def wrap(draw, text, font, width, limit):
             return []
         if low > 1 and (text[low] in "。、」』）！？．，" or text[low - 1] in "「『（"):
             low -= 1
-        if fits(text[low:]) and draw.textlength(text[low:], font) < width * .55:
-            split = max(text.rfind(mark, low // 2, low) for mark in "、。・ ")
-            cut = split + 1 if split >= 0 else (len(text) + 1) // 2
-            if cut <= low and fits(text[cut:]):
-                low = cut
+        if fits(text[low:]):
+            split = max(text.rfind(mark, low // 3, low) for mark in "、。・ ")
+            if split >= 0 and fits(text[split + 1:]):
+                low = split + 1
+            elif draw.textlength(text[low:], font) < width * .55:
+                cut = (len(text) + 1) // 2
+                if cut <= low and fits(text[cut:]):
+                    low = cut
         rows.append(text[:low].rstrip())
         text = text[low:].lstrip()
     return rows
@@ -189,12 +230,12 @@ def mbti(base, data, fonts):
     text(d, (48, 126, 984, 77), "対AI MBTI", 64, align="center")
     text(d, (80, 522, 920, 92), data["aiMbtiName"], 78, align="center")
     text(d, (76, 624, 928, 52), data["title"], 39, BLUE, align="center")
-    text(d, (60, 687, 960, 102), data["catchcopy"], 36, lines=2, align="center", bold=False)
+    text(d, (60, 680, 960, 120), data["catchcopy"], 35, lines=2, align="center", bold=False)
     for i, (label, key) in enumerate([("思考タイプ", "mindType"), ("推定 IQ", "iqBand"), ("推定 EQ", "eqBand")]):
         x = 48 + i * 334
-        d.rounded_rectangle((x, 812, x + 316, 958), 14, WHITE, LINE, 2)
-        text(d, (x + 8, 827, 300, 36), label, 26, MUTED, align="center")
-        text(d, (x + 10, 871, 296, 76), data[key], 30, align="center", lines=2)
+        d.rounded_rectangle((x, 810, x + 316, 958), 14, WHITE, LINE, 2)
+        text(d, (x + 8, 824, 300, 36), label, 26, MUTED, align="center")
+        text(d, (x + 10, 866, 296, 82), data[key], 28, align="center", lines=2)
 
     stamp = Image.new("RGB", (888, 286), WHITE)
     s = ImageDraw.Draw(stamp)
@@ -219,7 +260,7 @@ def axes(base, data, fonts):
     heading(d, text, "対AIスタイル 4軸解析", "AI STYLE   /   指示・設計・検証・関心の広さ")
     bars = []
     for i, axis in enumerate(data["axes"]):
-        y = 302 + i * 109
+        y = 294 + i * 105
         score = axis["scoreLeft"]
         for side, share in [("left", score), ("right", 100 - score)]:
             primary = (side == "left") == (score >= 50)
@@ -233,11 +274,11 @@ def axes(base, data, fonts):
                 text(d, (692, y, 340, 48), label, 37, color, align="right")
         bars.append((y + 62, score))
         d.rectangle((48, y + 62, 1031, y + 83), LINE)
-    d.rounded_rectangle((48, 773, 1032, 961), 18, WHITE, BLUE, 3)
-    d.polygon([(102, 775), (129, 748), (156, 775)], BLUE)
-    d.polygon([(106, 776), (129, 753), (152, 776)], WHITE)
-    text(d, (82, 792, 900, 41), "AIからの取扱本音メモ", 30, BLUE)
-    text(d, (82, 838, 916, 105), data["quoteFromAi"], 37, lines=3)
+    d.rounded_rectangle((48, 748, 1032, 964), 18, WHITE, BLUE, 3)
+    d.polygon([(102, 750), (129, 723), (156, 750)], BLUE)
+    d.polygon([(106, 751), (129, 728), (152, 751)], WHITE)
+    text(d, (82, 768, 900, 40), "AIからの取扱本音メモ", 29, BLUE)
+    text(d, (82, 814, 916, 134), data["quoteFromAi"], 34, lines=3, bold=False)
 
     def animate(frame, t):
         draw = ImageDraw.Draw(frame)
@@ -274,18 +315,18 @@ def radar(base, data, fonts):
         d.line(((340, 547), vertex), LINE, 2)
     positions = [(340, 351), (550, 462), (550, 632), (340, 741), (130, 632), (130, 462)]
     for axis, (x, y) in zip(axes, positions):
-        text(d, (x - 72, y - 39, 144, 46), axis["label"], 26, lines=2, align="center")
-        text(d, (x - 72, y + 8, 144, 35), f"{axis['score']:g}", 31, BLUE, align="center")
+        text(d, (x - 78, y - 41, 156, 48), axis["label"], 25, lines=2, align="center")
+        text(d, (x - 72, y + 10, 144, 35), f"{axis['score']:g}", 31, BLUE, align="center")
     text(d, (681, 326, 318, 49), f"{data['period']} 上位テーマ", 34, lines=2)
     themes = sorted(data["topThemes"], key=lambda item: -item["share"])[:4]
     for i, theme in enumerate(themes):
         y = 393 + i * (372 // len(themes))
-        text(d, (680, y, 248, 54), theme["label"], 27, lines=2)
+        text(d, (680, y - 2, 248, 56), theme["label"], 26, lines=2)
         text(d, (930, y, 80, 54), f"{theme['share']:g}%", 30, JADE, align="right")
         d.rectangle((680, y + 60, 1006, y + 74), "#E1F1EE")
     d.rounded_rectangle((48, 816, 1032, 961), 16, INK)
-    text(d, (78, 833, 584, 34), "ピーク時間帯", 26, "#96E6D9")
-    text(d, (78, 872, 584, 73), data["peakWindow"], 34, WHITE, lines=2)
+    text(d, (78, 830, 584, 34), "ピーク時間帯", 26, "#96E6D9")
+    text(d, (78, 868, 584, 80), data["peakWindow"], 32, WHITE, lines=2)
     for h, value in enumerate(data["hourlyActivity"]):
         x = 690 + h * 13
         d.rectangle((x, 909 - round(.76 * value), x + 8, 910), "#96E6D9" if value >= 75 else WHITE)
@@ -328,11 +369,11 @@ def strengths(base, data, fonts):
             draw = ImageDraw.Draw(tile)
             draw.rectangle((0, 0, 479, 321), outline=LINE, width=2)
             draw.rectangle((0, 0, 479, 8), color)
-            draw.rounded_rectangle((25, 30, 95, 69), 6, color)
-            text(draw, (25, 30, 71, 40), label, 24, WHITE, align="center")
-            text(draw, (368, 30, 86, 40), f"0{row + 1}", 32, color, align="right")
-            text(draw, (25, 78, 430, 88), item["title"], 38, lines=2)
-            text(draw, (25, 168, 430, 136), item["detail"], 28, lines=4, bold=False)
+            draw.rounded_rectangle((25, 24, 95, 62), 6, color)
+            text(draw, (25, 24, 71, 38), label, 24, WHITE, align="center")
+            text(draw, (368, 24, 86, 38), f"0{row + 1}", 31, color, align="right")
+            text(draw, (25, 72, 430, 82), item["title"], 36, lines=2)
+            text(draw, (25, 158, 430, 148), item["detail"], 27, lines=3, bold=False)
             tiles.append((tile, 48 + col * 504, 297 + row * 342))
     return stagger(tiles)
 
@@ -341,21 +382,21 @@ def strategy(base, data, fonts):
     d, text = ImageDraw.Draw(base), fonts.text
     heading(d, text, f"{data['nextPeriod']}の勝負手 ＆ AI委譲宣言", "STRATEGY   /   次の一年に賭けること")
     d.rounded_rectangle((48, 294, 1032, 408), 14, BLUE)
-    text(d, (78, 301, 924, 100), data["plan2027Theme"], 49, WHITE, lines=2, align="center")
+    text(d, (78, 299, 924, 104), data["plan2027Theme"], 45, WHITE, lines=2, align="center")
     tiles = []
     for i, bet in enumerate(data["betsShort"]):
-        tile = Image.new("RGB", (984, 116), WHITE)
+        tile = Image.new("RGB", (984, 118), WHITE)
         draw = ImageDraw.Draw(tile)
-        draw.rectangle((0, 0, 6, 115), RED)
-        text(draw, (27, 18, 80, 80), f"0{i + 1}", 53, RED)
-        text(draw, (116, 8, 848, 43), bet["title"], 35)
-        text(draw, (116, 51, 848, 59), bet["action"], 28, MUTED, lines=2, bold=False)
+        draw.rectangle((0, 0, 6, 117), RED)
+        text(draw, (27, 18, 80, 82), f"0{i + 1}", 51, RED)
+        text(draw, (116, 10, 848, 42), bet["title"], 33)
+        text(draw, (116, 54, 848, 58), bet["action"], 26, MUTED, lines=2, bold=False)
         tiles.append((tile, 48, 426 + i * 128))
     for col, (key, label, color) in enumerate([("delegateShort", "AIに丸投げ", JADE), ("keepHumanShort", "人間が握る", INK)]):
         tile = Image.new("RGB", (480, 154), color)
         draw = ImageDraw.Draw(tile)
-        text(draw, (23, 12, 434, 40), label, 33, WHITE)
-        text(draw, (23, 57, 434, 86), data[key], 28, WHITE, lines=3)
+        text(draw, (24, 14, 432, 38), label, 31, WHITE)
+        text(draw, (24, 56, 432, 88), data[key], 26, WHITE, lines=2, bold=False)
         tiles.append((tile, 48 + col * 504, 808))
     return stagger(tiles)
 
